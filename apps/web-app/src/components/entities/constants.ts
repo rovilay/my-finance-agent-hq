@@ -156,7 +156,7 @@ export const STATUS_CONFIG = {
     hint: 'We found data in this document. Tap \u2018Review Extraction\u2019 to confirm.',
   },
   [DocumentStatus.Verified]: {
-    label: 'Saved to your tax summary',
+    label: '',
     tabLabel: 'Saved',
     icon: CheckCircle2,
     iconClassName: '',
@@ -174,7 +174,7 @@ export const STATUS_CONFIG = {
     hint: 'Your file was deleted after review. The extracted data is still saved.',
   },
   [DocumentStatus.Failed]: {
-    label: 'Could not read this document',
+    label: '',
     tabLabel: "Couldn't Read",
     icon: XCircle,
     iconClassName: '',

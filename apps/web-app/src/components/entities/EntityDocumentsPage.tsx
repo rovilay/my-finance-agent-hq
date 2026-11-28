@@ -9,6 +9,7 @@ import { format } from 'date-fns';
 import { Pagination } from '../Pagination';
 import { usePagination } from '@/hooks/usePagination';
 import { STATUS_CONFIG, FAILURE_CONFIG, getFailureReason } from './constants';
+import clsx from 'clsx';
 
 interface EntityDocumentsPageProps {
   entityId: string;
@@ -29,8 +30,6 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
     },
   });
 
-  console.log('reviewDocument', reviewDocument?.decryptedData);
-
   const documents = data?.documentsByEntity.items || [];
   const total = data?.documentsByEntity.total || 0;
   const hasMore = data?.documentsByEntity.hasMore || false;
@@ -40,13 +39,6 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
       return `${sizeInKb.toFixed(1)} KB`;
     }
     return `${(sizeInKb / 1024).toFixed(1)} MB`;
-  };
-
-  const getFileIcon = (mimeType: string) => {
-    if (mimeType.includes('pdf')) return '📄';
-    if (mimeType.includes('image')) return '🖼️';
-    if (mimeType.includes('text')) return '📝';
-    return '📎';
   };
 
   // Generate tabs with counts
@@ -67,10 +59,6 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
       {
         id: DocumentStatus.Verified,
         label: 'Saved',
-      },
-      {
-        id: DocumentStatus.Failed,
-        label: 'Failed',
       },
     ],
     []
@@ -164,47 +152,52 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
               const StatusIcon = config.icon;
 
               return (
-                <Card key={doc.id} className="hover:shadow-md transition-shadow">
-                  <CardContent className="p-4 space-y-2">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                      <div className="flex items-center gap-4 flex-1">
-                        <div className="text-4xl">{getFileIcon(doc.fileMetadata.mimeType)}</div>
-                        <div className="flex-1">
-                          <div className="flex items-center gap-3 mb-1">
-                            <h3 className="font-semibold text-neutral-900 truncate max-w-md">
-                              {doc.fileName}
-                            </h3>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-xs font-medium ${config.bgColor} ${config.color} flex items-center gap-1`}
-                            >
-                              <StatusIcon className={`w-3 h-3 ${config.iconClassName}`} />
-                              <span className="hidden sm:inline-flex">{config.label}</span>
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-4 text-sm text-neutral-500">
-                            <span>{formatFileSize(doc.fileMetadata.sizeInKb)}</span>
-                            <span>•</span>
-                            <span>Uploaded {format(new Date(doc.createdAt), 'MMM dd, yyyy')}</span>
-                            {doc.purgedAt && (
-                              <>
-                                <span>•</span>
-                                <span className="text-neutral-400">
-                                  Purged {format(new Date(doc.purgedAt), 'MMM dd, yyyy')}
-                                </span>
-                              </>
+                <Card
+                  key={doc.id}
+                  className={clsx(
+                    'group border-neutral-200 shadow-sm transition-all duration-300 ease-out hover:shadow-md hover:scale-[1.01]',
+                    doc.status === DocumentStatus.Failed && 'cursor-pointer'
+                  )}
+                >
+                  <CardContent className="px-4 py-3 space-y-2">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="font-medium text-neutral-900 truncate">{doc.fileName}</h3>
+                          <span
+                            className={clsx(
+                              'text-xs font-medium whitespace-nowrap flex items-center gap-1',
+                              config.label ? `px-2 py-0.5 rounded-full ${config.bgColor}` : '',
+                              config.color
                             )}
-                          </div>
-                          <p className="text-xs text-neutral-400 mt-0.5">{config.hint}</p>
+                          >
+                            <StatusIcon className={`w-3 h-3 ${config.iconClassName}`} />
+                            <span>{config.label}</span>
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-neutral-500">
+                          <FileText className="w-4 h-4 text-neutral-400 shrink-0" />
+                          <span>{formatFileSize(doc.fileMetadata.sizeInKb)}</span>
+                          <span>•</span>
+                          <span>Uploaded {format(new Date(doc.createdAt), 'MMM dd, yyyy')}</span>
+                          {doc.purgedAt && (
+                            <>
+                              <span>•</span>
+                              <span className="text-neutral-400">
+                                Purged {format(new Date(doc.purgedAt), 'MMM dd, yyyy')}
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2">
                         {doc.status === DocumentStatus.Processed && (
                           <Button
                             variant="primary"
                             size="sm"
                             onClick={() => setReviewDocument(doc)}
                           >
-                            Review Extraction
+                            Review
                           </Button>
                         )}
                         {doc.status === DocumentStatus.Verified && (
@@ -213,7 +206,7 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
                             size="sm"
                             onClick={() => setReviewDocument(doc)}
                           >
-                            View Extracted Data
+                            View data
                           </Button>
                         )}
                         {doc.status === DocumentStatus.Failed && (
@@ -222,13 +215,11 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
                             size="sm"
                             onClick={() => setIsUploadModalOpen(true)}
                           >
-                            Try Again
+                            Retry
                           </Button>
                         )}
                       </div>
                     </div>
-
-                    {/* Failure reason panel */}
                     {doc.status === DocumentStatus.Failed &&
                       (() => {
                         const reason = getFailureReason(
@@ -236,25 +227,17 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
                           doc.fileMetadata.mimeType
                         );
                         const failure = FAILURE_CONFIG[reason];
+
                         return (
-                          <details className="group">
-                            <summary className="flex items-center gap-2 px-4 py-2 bg-red-50 border border-red-100 rounded-lg cursor-pointer list-none text-sm font-medium text-red-700 hover:bg-red-100 transition-colors">
-                              <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
-                              {failure.label}
-                              <span className="ml-auto text-xs text-red-400 group-open:hidden">
-                                Show details
-                              </span>
-                              <span className="ml-auto text-xs text-red-400 hidden group-open:block">
-                                Hide
-                              </span>
-                            </summary>
-                            <div className="px-4 pb-4 pt-2 bg-red-50 border border-t-0 border-red-100 rounded-b-lg">
-                              <p className="text-sm text-red-600">{failure.explanation}</p>
-                              <p className="text-xs text-red-500 mt-1">
-                                <span className="font-medium">Next step:</span> {failure.action}
-                              </p>
+                          <div className="overflow-hidden max-h-0 opacity-0 transition-all duration-300 ease-out group-hover:max-h-24 group-hover:opacity-100">
+                            <div className="rounded-md border border-red-100 bg-red-50/70 px-3 py-2 text-sm text-red-700 flex items-start gap-2">
+                              <AlertTriangle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
+                              <div>
+                                <p className="font-medium">{failure.label}</p>
+                                <p className="text-xs text-red-600">{failure.action}</p>
+                              </div>
                             </div>
-                          </details>
+                          </div>
                         );
                       })()}
                   </CardContent>
