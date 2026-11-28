@@ -3,8 +3,10 @@ set -e
 
 echo "Starting application..."
 
-# Run migrations if psql is available
-if command -v psql >/dev/null 2>&1; then
+# Run migrations if not explicitly skipped and psql is available
+if [ "${SKIP_STARTUP_MIGRATIONS}" = "true" ]; then
+  echo "Skipping startup migrations (SKIP_STARTUP_MIGRATIONS=true)"
+elif command -v psql >/dev/null 2>&1; then
   echo "Running database migrations..."
   cd /app/apps/backend-api
   

@@ -10,9 +10,13 @@ primary_region = 'yyz'
   dockerfile = 'Dockerfile'
   build_context = '../..'  # Build from monorepo root
 
+[deploy]
+  release_command = 'pnpm --filter @hq/backend-api db:migrate'
+
 [env]
   NODE_ENV = 'staging'
   PORT = '3000'
+  SKIP_STARTUP_MIGRATIONS = 'true'
 
 [[services]]
   protocol = 'tcp'

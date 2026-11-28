@@ -9,10 +9,14 @@ primary_region = "yyz" # Toronto (closest to Ontario)
   dockerfile = "Dockerfile"
   build_context = "../.."  # Build from monorepo root
 
+[deploy]
+  release_command = "pnpm --filter @hq/backend-api db:migrate"
+
 # Environment variables (non-sensitive)
 [env]
   NODE_ENV = "production"
   PORT = "3333"
+  SKIP_STARTUP_MIGRATIONS = "true"
 
 # HTTP service
 [[services]]
