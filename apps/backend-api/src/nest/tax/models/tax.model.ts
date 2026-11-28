@@ -59,7 +59,34 @@ export class TaxProjection {
   creditsTotal: number;
 
   @Field(() => Float, {
-    description: 'Total tax already paid throughout the year',
+    description: 'Total income tax already paid/withheld throughout the year',
   })
   taxPaidTotal: number;
+
+  @Field(() => Float, {
+    description: 'Total CPP (Box 16) contributions paid',
+  })
+  cppContributions: number;
+
+  @Field(() => Float, {
+    description: 'Total CPP2 (Box 16A) contributions paid',
+  })
+  cpp2Contributions: number;
+
+  @Field(() => Float, {
+    description: 'Total EI (Box 18) premiums paid',
+  })
+  eiPremiums: number;
+
+  @Field(() => Float, {
+    description:
+      'Total payroll deductions applied to taxable income (Enhanced CPP + CPP2)',
+  })
+  payrollDeductions: number;
+
+  @Field(() => Float, {
+    description:
+      'Total non-refundable tax credits from Base CPP and EI premiums',
+  })
+  payrollCredits: number;
 }

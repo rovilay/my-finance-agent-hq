@@ -14,6 +14,7 @@ import {
   calculateCanadaFederalTax,
   calculateProvincialTax,
   calculateBasicPersonalAmountCredit,
+  calculatePayrollContributionsTaxImpact,
 } from '@hq/tools';
 import { SupportedTaxYear, taxYearSchema } from '@hq/validation-schema';
 
@@ -55,10 +56,39 @@ export class TaxService {
       );
 
       const totalIncome = this.sumByType(entries, FinancialType.income);
-      const totalDeductions = this.sumByType(entries, FinancialType.deduction);
+      const entryDeductions = this.sumByType(entries, FinancialType.deduction);
       const userCredits = this.sumByType(entries, FinancialType.credit);
-      const taxAlreadyPaid = this.sumByType(entries, FinancialType.taxPaid);
 
+      // Separate payroll contributions (CPP, CPP2, EI) from income tax withheld
+      const cppContributions = this.sumByCategory(entries, [
+        'cpp contributions',
+        'cpp1 contributions',
+      ]);
+      const cpp2Contributions = this.sumByCategory(entries, [
+        'cpp2 contributions',
+      ]);
+      const eiPremiums = this.sumByCategory(entries, [
+        'ei premiums',
+        'ei contributions',
+      ]);
+      const incomeTaxPaid = entries
+        .filter(
+          (e) =>
+            e.type === FinancialType.taxPaid &&
+            !this.isPayrollContributionCategory(e.category),
+        )
+        .reduce((sum, e) => sum + e.amount, 0);
+
+      const payrollImpact = calculatePayrollContributionsTaxImpact({
+        cppContributions,
+        cpp2Contributions,
+        eiPremiums,
+        taxYear: year,
+        province,
+      });
+
+      const totalDeductions =
+        entryDeductions + payrollImpact.totalPayrollDeductions;
       const taxableIncome = Math.max(0, totalIncome - totalDeductions);
 
       // 1. Calculate Federal Tax
@@ -74,12 +104,13 @@ export class TaxService {
       // 3. Totals
       const totalTax = federalTax + provincialTax;
 
-      // Basic Personal Amount (BPA) Credits - automatic non-refundable credits
-      const totalCredits = calculateBasicPersonalAmountCredit(year);
+      // Basic Personal Amount (BPA) + Base CPP & EI non-refundable credits
+      const bpaCredit = calculateBasicPersonalAmountCredit(year, province);
+      const totalCredits = bpaCredit + payrollImpact.totalPayrollCredits;
 
       const totalTaxLiability = Math.max(
         0,
-        totalTax - totalCredits - taxAlreadyPaid,
+        totalTax - totalCredits - incomeTaxPaid,
       );
 
       const result: TaxProjection = {
@@ -98,7 +129,12 @@ export class TaxService {
         incomeTotal: totalIncome,
         deductionsTotal: totalDeductions,
         creditsTotal: userCredits,
-        taxPaidTotal: taxAlreadyPaid,
+        taxPaidTotal: incomeTaxPaid,
+        cppContributions,
+        cpp2Contributions,
+        eiPremiums,
+        payrollDeductions: payrollImpact.totalPayrollDeductions,
+        payrollCredits: payrollImpact.totalPayrollCredits,
       };
 
       console.log(
@@ -120,5 +156,27 @@ export class TaxService {
     return entries
       .filter((e) => e.type === type)
       .reduce((sum, e) => sum + e.amount, 0);
+  }
+
+  private sumByCategory(
+    entries: FinancialEntry[],
+    normalizedCategories: string[],
+  ): number {
+    return entries
+      .filter((e) =>
+        normalizedCategories.includes(e.category.trim().toLowerCase()),
+      )
+      .reduce((sum, e) => sum + e.amount, 0);
+  }
+
+  private isPayrollContributionCategory(category: string): boolean {
+    const normalized = category.trim().toLowerCase();
+    return (
+      normalized === 'cpp contributions' ||
+      normalized === 'cpp1 contributions' ||
+      normalized === 'cpp2 contributions' ||
+      normalized === 'ei premiums' ||
+      normalized === 'ei contributions'
+    );
   }
 }

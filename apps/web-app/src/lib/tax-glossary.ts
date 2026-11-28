@@ -49,9 +49,9 @@ export const TAX_GLOSSARY = {
   credits: {
     term: 'Tax Credits',
     description:
-      "Direct discounts on your tax bill. Unlike deductions (which reduce what you're taxed on), credits reduce the actual tax you owe, dollar for dollar.",
+      'Direct discounts off the income tax you owe (unlike deductions, which lower the income you are taxed on). Non-refundable credits (like BPA, CPP/EI, tuition, medical, donations) can reduce your tax owed down to $0, while refundable credits (like the GST/HST credit or Canada Workers Benefit) can pay you cash even if you owe $0.',
     example:
-      'Basic Personal Amount gives you about $3,000 in credits automatically. If you donated $100 to charity, you might get another $30 credit. These reduce your final tax bill.',
+      'In Canada, most non-refundable credits are calculated at the lowest tax rate (~20.05% in Ontario). For example, $1,000 in EI premiums gives you about $200.50 directly off your tax bill, on top of the ~$3,061 automatic Basic Personal Amount credit.',
     link: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/tax-return/completing-a-tax-return/deductions-credits-expenses/deductions-credits-expenses.html',
   },
   bpaCredit: {
@@ -117,6 +117,38 @@ export const TAX_GLOSSARY = {
     example:
       'For your 2026 tax year (Jan 1 - Dec 31, 2026), you must file your return by April 30, 2027.',
     link: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/important-dates-individuals.html',
+  },
+  payrollContributions: {
+    term: 'Payroll Contributions (CPP & EI)',
+    description:
+      'Mandatory contributions taken from your paycheque for retirement (CPP) and job-loss/leave protection (EI). Unlike income tax withheld, these are NOT subtracted dollar-for-dollar from your tax bill — instead, CRA gives you tax deductions and tax credits for them.',
+    example:
+      'If your T4 shows $4,000 in CPP and $1,000 in EI, they reduce your taxes through Step 2 (Deductions) and Step 5 (Tax Credits) rather than Step 6 (Tax Already Paid).',
+    link: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/deductions-contributions.html',
+  },
+  cpp: {
+    term: 'CPP — Canada Pension Plan (T4 Box 16)',
+    description:
+      'A government retirement savings program deducted from your paycheque (your employer pays a matching amount too). When you retire, it pays you a monthly pension. For taxes, CRA splits Box 16 into two parts: ~83% (Base CPP) gives you a non-refundable tax credit, and ~17% (Enhanced CPP) lowers your taxable income as a deduction.',
+    example:
+      'If you contributed $4,000 to CPP (Box 16), about $672 is deducted from your taxable income, and about $3,328 earns a tax credit (~$667 off your tax bill in Ontario).',
+    link: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/cpp-rpc.html',
+  },
+  cpp2: {
+    term: 'CPP2 — Second CPP Contribution (T4 Box 16A)',
+    description:
+      'An extra tier of Canada Pension Plan contributions that only applies if your salary is above the first annual CPP earnings ceiling. It builds a larger retirement pension — and 100% of what you pay in CPP2 is a tax deduction that directly lowers your taxable income (just like an RRSP).',
+    example:
+      'If your T4 Box 16A shows $396 in CPP2, your taxable income is reduced by the full $396.',
+    link: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/payroll/calculating-deductions/making-deductions/second-additional-cpp-contribution-rates-maximums.html',
+  },
+  ei: {
+    term: 'EI — Employment Insurance (T4 Box 18)',
+    description:
+      'Government insurance deducted from your paycheque that gives you temporary income if you lose your job, take maternity/parental leave, or need sickness leave. 100% of your EI premiums earn a non-refundable tax credit at the lowest federal and provincial tax rates.',
+    example:
+      'If you paid $1,000 in EI premiums (Box 18), you get about $200 off your tax bill in Ontario as a tax credit.',
+    link: 'https://www.canada.ca/en/services/benefits/ei.html',
   },
 };
 

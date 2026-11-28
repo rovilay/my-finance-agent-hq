@@ -135,5 +135,10 @@ query GetTaxProjection($entityId: String!, $taxYear: String!) {
     deductionsTotal
     creditsTotal
     taxPaidTotal
+    cppContributions
+    cpp2Contributions
+    eiPremiums
+    payrollDeductions
+    payrollCredits
   }
 }

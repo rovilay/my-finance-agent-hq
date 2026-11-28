@@ -111,3 +111,54 @@ export const calculateBasicPersonalAmountCredit = (
   const provincial = getProvinceConfig(province).basicPersonalAmount[taxYear];
   return federal.amount * federal.rate + provincial.amount * provincial.lowestRate;
 };
+
+export interface PayrollContributionsTaxImpact {
+  cppBaseCredit: number;
+  cppEnhancedDeduction: number;
+  cpp2Deduction: number;
+  eiCredit: number;
+  totalPayrollDeductions: number;
+  totalPayrollCredits: number;
+}
+
+/**
+ * Calculate CRA tax deductions and non-refundable credits for CPP (Box 16),
+ * CPP2 (Box 16A), and EI (Box 18) contributions:
+ * - CPP (Box 16): 4.95/5.95 is Base CPP (non-refundable credit at lowest federal + provincial rates);
+ *   1.00/5.95 is Enhanced CPP (Line 22215 deduction).
+ * - CPP2 (Box 16A): 100% deduction on Line 22215.
+ * - EI (Box 18): 100% non-refundable credit at lowest federal + provincial rates.
+ */
+export const calculatePayrollContributionsTaxImpact = ({
+  cppContributions = 0,
+  cpp2Contributions = 0,
+  eiPremiums = 0,
+  taxYear = 2026,
+  province = DEFAULT_PROVINCE,
+}: {
+  cppContributions?: number;
+  cpp2Contributions?: number;
+  eiPremiums?: number;
+  taxYear?: SupportedTaxYear;
+  province?: string;
+}): PayrollContributionsTaxImpact => {
+  const federalRate = FEDERAL_BPA[taxYear].rate;
+  const provincialRate = getProvinceConfig(province).basicPersonalAmount[taxYear].lowestRate;
+  const combinedLowestRate = federalRate + provincialRate;
+
+  const cppBasePortion = cppContributions * (4.95 / 5.95);
+  const cppEnhancedDeduction = cppContributions * (1.0 / 5.95);
+  const cpp2Deduction = cpp2Contributions;
+
+  const cppBaseCredit = cppBasePortion * combinedLowestRate;
+  const eiCredit = eiPremiums * combinedLowestRate;
+
+  return {
+    cppBaseCredit: Number(cppBaseCredit.toFixed(2)),
+    cppEnhancedDeduction: Number(cppEnhancedDeduction.toFixed(2)),
+    cpp2Deduction: Number(cpp2Deduction.toFixed(2)),
+    eiCredit: Number(eiCredit.toFixed(2)),
+    totalPayrollDeductions: Number((cppEnhancedDeduction + cpp2Deduction).toFixed(2)),
+    totalPayrollCredits: Number((cppBaseCredit + eiCredit).toFixed(2)),
+  };
+};

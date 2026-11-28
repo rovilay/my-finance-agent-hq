@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArrowDown, TrendingUp, TrendingDown, Minus, DollarSign, CheckCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui';
+import { TaxTooltip } from '@/components/ui/TaxTooltip';
+import { TAX_GLOSSARY } from '@/lib/tax-glossary';
 
 interface TaxFlowVisualizationProps {
   totalIncome: number;
@@ -13,6 +15,11 @@ interface TaxFlowVisualizationProps {
   taxPaid: number;
   taxLiability: number;
   provinceName: string;
+  cppContributions?: number;
+  cpp2Contributions?: number;
+  eiPremiums?: number;
+  payrollDeductions?: number;
+  payrollCredits?: number;
 }
 
 export const TaxFlowVisualization: React.FC<TaxFlowVisualizationProps> = ({
@@ -26,7 +33,13 @@ export const TaxFlowVisualization: React.FC<TaxFlowVisualizationProps> = ({
   taxPaid,
   taxLiability,
   provinceName,
+  cppContributions = 0,
+  cpp2Contributions = 0,
+  eiPremiums = 0,
+  payrollDeductions = 0,
+  payrollCredits = 0,
 }) => {
+  const hasPayrollContributions = cppContributions > 0 || cpp2Contributions > 0 || eiPremiums > 0;
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-CA', {
       style: 'currency',
@@ -107,7 +120,11 @@ export const TaxFlowVisualization: React.FC<TaxFlowVisualizationProps> = ({
             label="2. Your Deductions"
             amount={deductions}
             color="border-warning-500"
-            description="Things that reduce what you're taxed on (like RRSP contributions). The government says 'We won't tax this part.'"
+            description={
+              payrollDeductions > 0
+                ? `Things that reduce what you're taxed on (like RRSP, RPP, and ${formatCurrency(payrollDeductions)} in Enhanced CPP & CPP2 deductions).`
+                : "Things that reduce what you're taxed on (like RRSP contributions). The government says 'We won't tax this part.'"
+            }
           />
 
           <Arrow label="Equals" />
@@ -153,7 +170,11 @@ export const TaxFlowVisualization: React.FC<TaxFlowVisualizationProps> = ({
             label="5. Tax Credits Applied"
             amount={credits}
             color="border-success-500"
-            description="Automatic discounts everyone gets (like Basic Personal Amount). These directly reduce your tax."
+            description={
+              payrollCredits > 0
+                ? `Non-refundable tax discounts including Basic Personal Amount plus ${formatCurrency(payrollCredits)} from your Base CPP & EI contributions.`
+                : 'Automatic discounts everyone gets (like Basic Personal Amount). These directly reduce your tax.'
+            }
           />
 
           <Arrow label="Subtract" />
@@ -194,6 +215,79 @@ export const TaxFlowVisualization: React.FC<TaxFlowVisualizationProps> = ({
             </div>
           </div>
         </div>
+
+        {hasPayrollContributions && (
+          <div className="mt-6 p-4 bg-neutral-50 rounded-lg border border-neutral-200">
+            <p className="text-sm text-neutral-900 mb-3">
+              <TaxTooltip
+                term={TAX_GLOSSARY.payrollContributions.term}
+                description={TAX_GLOSSARY.payrollContributions.description}
+                example={TAX_GLOSSARY.payrollContributions.example}
+                link={TAX_GLOSSARY.payrollContributions.link}
+              >
+                <span className="font-semibold">Payroll Contributions (CPP &amp; EI)</span>
+              </TaxTooltip>
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+              {cppContributions > 0 && (
+                <div className="p-3 bg-white rounded-md border border-neutral-200">
+                  <p className="text-xs text-neutral-500">
+                    <TaxTooltip
+                      term={TAX_GLOSSARY.cpp.term}
+                      description={TAX_GLOSSARY.cpp.description}
+                      example={TAX_GLOSSARY.cpp.example}
+                      link={TAX_GLOSSARY.cpp.link}
+                    >
+                      CPP (Box 16)
+                    </TaxTooltip>
+                  </p>
+                  <p className="text-base font-bold text-neutral-900 mt-0.5">
+                    {formatCurrency(cppContributions)}
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-1">
+                    Base → Step 5 credit; Enhanced → Step 2 deduction
+                  </p>
+                </div>
+              )}
+              {cpp2Contributions > 0 && (
+                <div className="p-3 bg-white rounded-md border border-neutral-200">
+                  <p className="text-xs text-neutral-500">
+                    <TaxTooltip
+                      term={TAX_GLOSSARY.cpp2.term}
+                      description={TAX_GLOSSARY.cpp2.description}
+                      example={TAX_GLOSSARY.cpp2.example}
+                      link={TAX_GLOSSARY.cpp2.link}
+                    >
+                      CPP2 (Box 16A)
+                    </TaxTooltip>
+                  </p>
+                  <p className="text-base font-bold text-neutral-900 mt-0.5">
+                    {formatCurrency(cpp2Contributions)}
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-1">100% Step 2 deduction</p>
+                </div>
+              )}
+              {eiPremiums > 0 && (
+                <div className="p-3 bg-white rounded-md border border-neutral-200">
+                  <p className="text-xs text-neutral-500">
+                    <TaxTooltip
+                      term={TAX_GLOSSARY.ei.term}
+                      description={TAX_GLOSSARY.ei.description}
+                      example={TAX_GLOSSARY.ei.example}
+                      link={TAX_GLOSSARY.ei.link}
+                    >
+                      EI Premiums (Box 18)
+                    </TaxTooltip>
+                  </p>
+                  <p className="text-base font-bold text-neutral-900 mt-0.5">
+                    {formatCurrency(eiPremiums)}
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-1">Step 5 tax credit</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         <div className="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
           <p className="text-sm text-blue-900">

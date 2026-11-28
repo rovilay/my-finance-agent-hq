@@ -10,6 +10,7 @@ interface TooltipProps {
   example?: string;
   link?: string;
   children: React.ReactNode;
+  className?: string;
   icon?: 'help' | 'info' | 'book';
 }
 
@@ -20,6 +21,7 @@ export const TaxTooltip: React.FC<TooltipProps> = ({
   link,
   children,
   icon = 'help',
+  className,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [vPos, setVPos] = useState<'top' | 'bottom'>('bottom');
@@ -93,6 +95,7 @@ export const TaxTooltip: React.FC<TooltipProps> = ({
               'absolute z-50 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-xl border border-neutral-200 p-4',
               'animate-in fade-in-0 zoom-in-95 duration-200',
               vPos === 'bottom' ? 'top-full mt-2' : 'bottom-full mb-2',
+              className,
               horizontalClasses
             )}
           >

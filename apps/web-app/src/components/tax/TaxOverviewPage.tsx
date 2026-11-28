@@ -322,6 +322,11 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
             taxPaid={taxPaidTotal}
             taxLiability={projection.totalTaxLiability}
             provinceName={entity.province}
+            cppContributions={projection.cppContributions}
+            cpp2Contributions={projection.cpp2Contributions}
+            eiPremiums={projection.eiPremiums}
+            payrollDeductions={projection.payrollDeductions}
+            payrollCredits={projection.payrollCredits}
           />
         </div>
 
@@ -343,20 +348,28 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between py-3 border-b border-neutral-200">
-                  <span className="text-sm text-neutral-600">
-                    <TaxTooltip
-                      term={TAX_GLOSSARY.deductions.term}
-                      description={TAX_GLOSSARY.deductions.description}
-                      example={TAX_GLOSSARY.deductions.example}
-                      link={TAX_GLOSSARY.deductions.link}
-                    >
-                      Deductions
-                    </TaxTooltip>
-                  </span>
-                  <span className="font-semibold text-error-600">
-                    -{formatCurrency(deductionsTotal)}
-                  </span>
+                <div className="flex flex-col justify-center py-3 border-b border-neutral-200">
+                  <div className="w-full flex items-center justify-between">
+                    <span className="text-sm text-neutral-600">
+                      <TaxTooltip
+                        term={TAX_GLOSSARY.deductions.term}
+                        description={TAX_GLOSSARY.deductions.description}
+                        example={TAX_GLOSSARY.deductions.example}
+                        link={TAX_GLOSSARY.deductions.link}
+                      >
+                        Deductions
+                      </TaxTooltip>
+                    </span>
+                    <span className="font-semibold text-error-600">
+                      -{formatCurrency(deductionsTotal)}
+                    </span>
+                  </div>
+                  {projection.payrollDeductions > 0 && (
+                    <p className="mt-1 text-xs text-neutral-500">
+                      Includes {formatCurrency(projection.payrollDeductions)} from Enhanced CPP
+                      {projection.cpp2Contributions > 0 ? ' & CPP2' : ''} deductions.
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between py-3 border-b border-neutral-200 bg-neutral-50 px-3 rounded-lg">
@@ -423,7 +436,7 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                   </div>
 
                   {actualCreditsApplied > 0 && (
-                    <div className="mt-1 bg-success-50 rounded-md">
+                    <div className="mt-1 bg-success-50 rounded-md px-2 py-1.5">
                       <p className="text-xs text-success-800">
                         💡 Includes automatic{' '}
                         <TaxTooltip
@@ -434,7 +447,10 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                         >
                           BPA credits
                         </TaxTooltip>{' '}
-                        (~$3,061) that everyone gets automatically.
+                        (~$3,061)
+                        {projection.payrollCredits > 0 &&
+                          `, plus ${formatCurrency(projection.payrollCredits)} from CPP & EI credits`}
+                        .
                         {creditsTotal > 0 &&
                           ` Plus your claimed credits of ${formatCurrency(creditsTotal)}.`}
                       </p>
@@ -457,6 +473,74 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                     -{formatCurrency(taxPaidTotal)}
                   </span>
                 </div>
+
+                {(projection.cppContributions > 0 ||
+                  projection.cpp2Contributions > 0 ||
+                  projection.eiPremiums > 0) && (
+                  <div className="py-3 border-b border-neutral-200 space-y-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+                      <TaxTooltip
+                        term={TAX_GLOSSARY.payrollContributions.term}
+                        description={TAX_GLOSSARY.payrollContributions.description}
+                        example={TAX_GLOSSARY.payrollContributions.example}
+                        link={TAX_GLOSSARY.payrollContributions.link}
+                      >
+                        Payroll Contributions (factored into Deductions &amp; Credits)
+                      </TaxTooltip>
+                    </p>
+                    {projection.cppContributions > 0 && (
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-neutral-600">
+                          <TaxTooltip
+                            term={TAX_GLOSSARY.cpp.term}
+                            description={TAX_GLOSSARY.cpp.description}
+                            example={TAX_GLOSSARY.cpp.example}
+                            link={TAX_GLOSSARY.cpp.link}
+                          >
+                            CPP Contributions (Box 16)
+                          </TaxTooltip>
+                        </span>
+                        <span className="font-medium text-neutral-900">
+                          {formatCurrency(projection.cppContributions)}
+                        </span>
+                      </div>
+                    )}
+                    {projection.cpp2Contributions > 0 && (
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-neutral-600">
+                          <TaxTooltip
+                            term={TAX_GLOSSARY.cpp2.term}
+                            description={TAX_GLOSSARY.cpp2.description}
+                            example={TAX_GLOSSARY.cpp2.example}
+                            link={TAX_GLOSSARY.cpp2.link}
+                          >
+                            CPP2 Contributions (Box 16A)
+                          </TaxTooltip>
+                        </span>
+                        <span className="font-medium text-neutral-900">
+                          {formatCurrency(projection.cpp2Contributions)}
+                        </span>
+                      </div>
+                    )}
+                    {projection.eiPremiums > 0 && (
+                      <div className="flex items-center justify-between text-sm">
+                        <span className="text-neutral-600">
+                          <TaxTooltip
+                            term={TAX_GLOSSARY.ei.term}
+                            description={TAX_GLOSSARY.ei.description}
+                            example={TAX_GLOSSARY.ei.example}
+                            link={TAX_GLOSSARY.ei.link}
+                          >
+                            EI Premiums (Box 18)
+                          </TaxTooltip>
+                        </span>
+                        <span className="font-medium text-neutral-900">
+                          {formatCurrency(projection.eiPremiums)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between py-4 bg-primary-50 px-4 rounded-lg mt-2">
                   <span className="text-base font-bold text-primary-900">Final Tax Liability</span>
@@ -514,7 +598,17 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
                       <DollarSign className="w-5 h-5 text-primary-600" />
-                      <span className="font-semibold text-primary-900">Tax Credits</span>
+                      <span className="font-semibold text-primary-900">
+                        <TaxTooltip
+                          term={TAX_GLOSSARY.credits.term}
+                          description={TAX_GLOSSARY.credits.description}
+                          example={TAX_GLOSSARY.credits.example}
+                          link={TAX_GLOSSARY.credits.link}
+                          className="font-normal"
+                        >
+                          Tax Credits
+                        </TaxTooltip>
+                      </span>
                     </div>
                     <Badge variant="primary">
                       {entries.filter(e => e.type === FinancialType.Credit).length} entries

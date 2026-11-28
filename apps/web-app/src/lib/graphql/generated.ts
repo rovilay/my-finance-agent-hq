@@ -329,6 +329,10 @@ export type SaveOnboardingInput = {
 
 export type TaxProjection = {
   __typename?: 'TaxProjection';
+  /** Total CPP2 (Box 16A) contributions paid */
+  cpp2Contributions: Scalars['Float']['output'];
+  /** Total CPP (Box 16) contributions paid */
+  cppContributions: Scalars['Float']['output'];
   /** Total credits applied (includes automatic BPA and user-entered credits) */
   creditsApplied: Scalars['Float']['output'];
   /** Total user-entered credits (not including automatic BPA) */
@@ -336,13 +340,19 @@ export type TaxProjection = {
   /** Total deductions from all deduction entries */
   deductionsTotal: Scalars['Float']['output'];
   effectiveTaxRate: Scalars['Float']['output'];
+  /** Total EI (Box 18) premiums paid */
+  eiPremiums: Scalars['Float']['output'];
   entityId: Scalars['ID']['output'];
   federalTax: Scalars['Float']['output'];
   /** Total income from all income entries */
   incomeTotal: Scalars['Float']['output'];
+  /** Total non-refundable tax credits from Base CPP and EI premiums */
+  payrollCredits: Scalars['Float']['output'];
+  /** Total payroll deductions applied to taxable income (Enhanced CPP + CPP2) */
+  payrollDeductions: Scalars['Float']['output'];
   province: Scalars['String']['output'];
   provincialTax: Scalars['Float']['output'];
-  /** Total tax already paid throughout the year */
+  /** Total income tax already paid/withheld throughout the year */
   taxPaidTotal: Scalars['Float']['output'];
   taxYear: Scalars['String']['output'];
   taxableIncome: Scalars['Float']['output'];
@@ -515,7 +525,7 @@ export type GetTaxProjectionQueryVariables = Exact<{
 }>;
 
 
-export type GetTaxProjectionQuery = { __typename?: 'Query', getTaxProjection: { __typename?: 'TaxProjection', entityId: string, taxYear: string, totalIncome: number, taxableIncome: number, federalTax: number, provincialTax: number, totalTax: number, creditsApplied: number, totalTaxLiability: number, effectiveTaxRate: number, incomeTotal: number, deductionsTotal: number, creditsTotal: number, taxPaidTotal: number } };
+export type GetTaxProjectionQuery = { __typename?: 'Query', getTaxProjection: { __typename?: 'TaxProjection', entityId: string, taxYear: string, totalIncome: number, taxableIncome: number, federalTax: number, provincialTax: number, totalTax: number, creditsApplied: number, totalTaxLiability: number, effectiveTaxRate: number, incomeTotal: number, deductionsTotal: number, creditsTotal: number, taxPaidTotal: number, cppContributions: number, cpp2Contributions: number, eiPremiums: number, payrollDeductions: number, payrollCredits: number } };
 
 export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -1283,6 +1293,11 @@ export const GetTaxProjectionDocument = gql`
     deductionsTotal
     creditsTotal
     taxPaidTotal
+    cppContributions
+    cpp2Contributions
+    eiPremiums
+    payrollDeductions
+    payrollCredits
   }
 }
     `;

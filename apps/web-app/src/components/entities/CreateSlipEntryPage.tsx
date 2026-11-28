@@ -178,7 +178,7 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
       {
         label: 'CPP2 Contributions (T4 Box 16A)',
         type: FinancialType.TaxPaid,
-        category: 'CPP Contributions',
+        category: 'CPP2 Contributions',
         amount: toNumeric(formData.cpp2Contributions),
       },
       {

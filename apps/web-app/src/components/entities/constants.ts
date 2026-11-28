@@ -99,6 +99,7 @@ export const CATEGORIES_BY_TYPE = {
     'Federal Tax Withheld',
     'Provincial Tax Withheld',
     'CPP Contributions',
+    'CPP2 Contributions',
     'EI Premiums',
     'Installment Payments',
     'Foreign Tax Paid',

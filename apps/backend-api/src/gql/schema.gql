@@ -228,6 +228,26 @@ input SaveOnboardingInput {
 
 type TaxProjection {
   """
+  Total CPP2 (Box 16A) contributions paid
+  """
+  cpp2Contributions: Float!
+
+  """
+  Total CPP (Box 16) contributions paid
+  """
+  cppContributions: Float!
+
+  """
+  Total CPP (Box 16) contributions paid
+  """
+  cppContributions: Float!
+
+  """
+  Total CPP2 (Box 16A) contributions paid
+  """
+  cpp2Contributions: Float!
+
+  """
   Total credits applied (includes automatic BPA and user-entered credits)
   """
   creditsApplied: Float!
@@ -242,6 +262,16 @@ type TaxProjection {
   """
   deductionsTotal: Float!
   effectiveTaxRate: Float!
+
+  """
+  Total EI (Box 18) premiums paid
+  """
+  eiPremiums: Float!
+
+  """
+  Total EI (Box 18) premiums paid
+  """
+  eiPremiums: Float!
   entityId: ID!
   federalTax: Float!
 
@@ -249,11 +279,31 @@ type TaxProjection {
   Total income from all income entries
   """
   incomeTotal: Float!
+
+  """
+  Total non-refundable tax credits from Base CPP and EI premiums
+  """
+  payrollCredits: Float!
+
+  """
+  Total payroll deductions applied to taxable income (Enhanced CPP + CPP2)
+  """
+  payrollDeductions: Float!
+
+  """
+  Total non-refundable tax credits from Base CPP and EI premiums
+  """
+  payrollCredits: Float!
+
+  """
+  Total payroll deductions applied to taxable income (Enhanced CPP + CPP2)
+  """
+  payrollDeductions: Float!
   province: String!
   provincialTax: Float!
 
   """
-  Total tax already paid throughout the year
+  Total income tax already paid/withheld throughout the year
   """
   taxPaidTotal: Float!
   taxYear: String!
