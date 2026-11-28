@@ -10,7 +10,6 @@ import {
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { AiService } from './ai.service';
 import { type Request } from 'express';
-// import '../../types/express';
 
 interface ChatRequest {
   message: string;
