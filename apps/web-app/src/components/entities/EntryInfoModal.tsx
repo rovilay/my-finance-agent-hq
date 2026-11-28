@@ -2,21 +2,43 @@
 
 import { Modal } from '@/components/ui';
 import { format } from 'date-fns';
-import { Calendar, DollarSign, Tag, FileText, Clock, PenLine } from 'lucide-react';
-import { TYPE_CONFIG } from './constants';
+import {
+  Calendar,
+  DollarSign,
+  Tag,
+  FileText,
+  Clock,
+  PenLine,
+  Link2,
+  Building2,
+} from 'lucide-react';
+import { TYPE_CONFIG, formatUtcCalendarDate } from './constants';
 import { FinancialEntry } from '@/lib/graphql';
 
 interface EntryInfoModalProps {
   isOpen: boolean;
   onClose: () => void;
   entry: FinancialEntry | null;
+  onViewSlipGroup?: (slipGroupId: string) => void;
+  onRequestDeleteEntry?: (entryId: string) => void;
+  isDeletingEntry?: boolean;
+  deleteError?: string | null;
 }
 
-export default function EntryInfoModal({ isOpen, onClose, entry }: EntryInfoModalProps) {
+export default function EntryInfoModal({
+  isOpen,
+  onClose,
+  entry,
+  onViewSlipGroup,
+  onRequestDeleteEntry,
+  isDeletingEntry = false,
+  deleteError,
+}: EntryInfoModalProps) {
   if (!entry) return null;
 
   const config = TYPE_CONFIG[entry.type as keyof typeof TYPE_CONFIG];
   const Icon = config?.icon;
+  const linkedSlipId = entry.slipId ?? entry.sourceSlipGroupId;
 
   return (
     <Modal
@@ -63,7 +85,7 @@ export default function EntryInfoModal({ isOpen, onClose, entry }: EntryInfoModa
               <span className="font-medium">Date</span>
             </div>
             <p className="text-lg font-semibold text-neutral-900">
-              {format(new Date(entry.date), 'MMMM dd, yyyy')}
+              {formatUtcCalendarDate(entry.date, 'long')}
             </p>
           </div>
 
@@ -89,6 +111,16 @@ export default function EntryInfoModal({ isOpen, onClose, entry }: EntryInfoModa
               <span className="font-medium">Entry ID</span>
             </div>
             <p className="text-sm font-mono text-neutral-600 break-all">{entry.id}</p>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm text-neutral-500">
+              <Building2 className="w-4 h-4" />
+              <span className="font-medium">Employer</span>
+            </div>
+            <p className="text-lg font-semibold text-neutral-900">
+              {entry.sourceEmployerName ?? '-'}
+            </p>
           </div>
         </div>
 
@@ -119,6 +151,38 @@ export default function EntryInfoModal({ isOpen, onClose, entry }: EntryInfoModa
           )}
         </div>
 
+        {linkedSlipId && (
+          <div className="pt-6 border-t border-neutral-200">
+            <div className="flex items-center gap-2 text-sm text-neutral-500 mb-3">
+              <Link2 className="w-4 h-4" />
+              <span className="font-medium">Linked slip</span>
+            </div>
+            <div className="text-sm">
+              <div className="flex items-center gap-2 text-neutral-500 mb-1">
+                <Link2 className="w-4 h-4" />
+                <span>Slip ID</span>
+              </div>
+              <p className="text-neutral-900 font-mono break-all">{linkedSlipId}</p>
+            </div>
+            {onViewSlipGroup && (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-2 rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm font-medium text-violet-700 hover:bg-violet-100 transition-colors"
+                  onClick={() => {
+                    if (!linkedSlipId) return;
+                    onViewSlipGroup(linkedSlipId);
+                    onClose();
+                  }}
+                >
+                  <Link2 className="w-4 h-4" />
+                  View related entries in this slip
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Timestamps */}
         <div className="pt-6 border-t border-neutral-200">
           <div className="flex items-center gap-2 text-sm text-neutral-500 mb-3">
@@ -140,6 +204,34 @@ export default function EntryInfoModal({ isOpen, onClose, entry }: EntryInfoModa
             </div>
           </div>
         </div>
+
+        {onRequestDeleteEntry && (
+          <div className="pt-6 border-t border-neutral-200">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-neutral-900">Delete entry</p>
+                <p className="text-sm text-neutral-500">
+                  This permanently removes only this entry.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="inline-flex items-center rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+                disabled={isDeletingEntry}
+                onClick={() => {
+                  onRequestDeleteEntry(entry.id);
+                }}
+              >
+                {isDeletingEntry ? 'Deleting…' : 'Delete this entry'}
+              </button>
+            </div>
+            {deleteError && (
+              <div className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {deleteError}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </Modal>
   );

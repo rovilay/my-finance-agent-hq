@@ -22,6 +22,8 @@ export const financialTypeEnum = pgEnum('financial_type', [
   'tax_paid', // Withholdings (already paid to govt)
 ]);
 
+export const taxSlipTypeEnum = pgEnum('tax_slip_type', ['T4', 'T5', 'T4A', 'T2202']);
+
 // 1. Enums for the State Machine & Privacy
 export const documentStatusEnum = pgEnum('document_status', [
   'uploaded', // Initial state
@@ -73,33 +75,6 @@ export const fiscalEntities = pgTable('fiscal_entities', {
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
-export const financialEntries = pgTable('financial_entries', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  entityId: uuid('entity_id')
-    .references(() => fiscalEntities.id)
-    .notNull(),
-
-  // Classification
-  type: financialTypeEnum('type').notNull(), // INCOME, DEDUCTION, CREDIT, EXPENSE
-  category: text('category').notNull(), // EMPLOYMENT, DIVIDENDS, RENTAL
-
-  // The Numbers
-  amount: numeric('amount', { precision: 20, scale: 2 }).notNull(),
-  currency: text('currency').default('CAD').notNull(),
-  date: timestamp('date').notNull(),
-
-  // Localized data: e.g., { "t4_box14": 85000, "source": "Shopify Inc" }
-  metadata: jsonb('metadata').notNull().default({}),
-
-  // Provenance: populated when the entry was created from a document
-  sourceDocumentId: uuid('source_document_id').references(() => documents.id),
-
-  taxYear: text('tax_year').notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
-
-// 2. The Table
 export const documents = pgTable('documents', {
   id: uuid('id').primaryKey().defaultRandom(),
   userId: uuid('user_id')
@@ -130,6 +105,48 @@ export const documents = pgTable('documents', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
   purgedAt: timestamp('purged_at'), // Tracking when the storage was cleared
+});
+
+export const financialSlips = pgTable('financial_slips', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  entityId: uuid('entity_id')
+    .references(() => fiscalEntities.id)
+    .notNull(),
+  type: taxSlipTypeEnum('type').notNull(),
+  employerName: text('employer_name').notNull(),
+  taxYear: text('tax_year').notNull(),
+  slipDate: timestamp('slip_date').notNull(),
+  sourceDocumentId: uuid('source_document_id').references(() => documents.id),
+  metadata: jsonb('metadata').notNull().default({}),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const financialEntries = pgTable('financial_entries', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  entityId: uuid('entity_id')
+    .references(() => fiscalEntities.id)
+    .notNull(),
+  slipId: uuid('slip_id').references(() => financialSlips.id),
+
+  // Classification
+  type: financialTypeEnum('type').notNull(), // INCOME, DEDUCTION, CREDIT, EXPENSE
+  category: text('category').notNull(), // EMPLOYMENT, DIVIDENDS, RENTAL
+
+  // The Numbers
+  amount: numeric('amount', { precision: 20, scale: 2 }).notNull(),
+  currency: text('currency').default('CAD').notNull(),
+  date: timestamp('date').notNull(),
+
+  // Localized data: e.g., { "t4_box14": 85000, "source": "Shopify Inc" }
+  metadata: jsonb('metadata').notNull().default({}),
+
+  // Provenance: populated when the entry was created from a document
+  sourceDocumentId: uuid('source_document_id').references(() => documents.id),
+
+  taxYear: text('tax_year').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
 
 export const userOnboarding = pgTable('user_onboarding', {

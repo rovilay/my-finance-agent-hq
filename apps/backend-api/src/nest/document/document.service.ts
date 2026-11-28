@@ -156,11 +156,19 @@ export class DocumentService {
     const doc = await this.findDocOrThrow(documentId);
 
     if (!approved) {
-      // User rejected - mark as failed and optionally purge
+      const shouldKeepFile =
+        userConfirmedKeep || doc.retentionPolicy === RetentionPolicy.permanent;
+
+      if (!shouldKeepFile && doc.storagePath) {
+        await this.gcsService.delete(doc.storagePath);
+      }
+
       const [updated] = await this.db
         .update(documents)
         .set({
           status: DocumentStatus.failed,
+          storagePath: shouldKeepFile ? doc.storagePath : null,
+          purgedAt: shouldKeepFile ? doc.purgedAt : new Date(),
           updatedAt: new Date(),
         })
         .where(eq(documents.id, documentId))

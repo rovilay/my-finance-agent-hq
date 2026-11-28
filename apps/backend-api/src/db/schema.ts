@@ -2,11 +2,13 @@
 export {
   fiscalEntityTypeEnum,
   financialTypeEnum,
+  taxSlipTypeEnum,
   documentStatusEnum,
   retentionPolicyEnum,
   feedbackCategoryEnum,
   users,
   fiscalEntities,
+  financialSlips,
   financialEntries,
   documents,
   userOnboarding,

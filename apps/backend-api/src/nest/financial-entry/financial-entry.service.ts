@@ -1,6 +1,7 @@
 import {
   DATABASE_CONNECTION,
   financialEntries,
+  financialSlips,
   fiscalEntities,
   type DatabaseClient,
   documents,
@@ -14,9 +15,12 @@ import {
 } from '@nestjs/common';
 import {
   CreateFinancialEntryInput,
+  CreateFinancialSlipInput,
   FinancialEntry,
+  FinancialSlip,
   PaginatedFinancialEntry,
   ExtractedFinancialEntry,
+  TaxSlipType,
 } from './models/financial-entry.model';
 import { and, eq } from 'drizzle-orm';
 import { PaginationInput } from '../common/models';
@@ -45,7 +49,14 @@ export class FinancialEntryService {
     input: CreateFinancialEntryInput,
     userId: string,
   ): Promise<FinancialEntry> {
-    const { entityId, type, category, taxYear } = input;
+    const {
+      entityId,
+      type,
+      category,
+      taxYear,
+      sourceSlipGroupId,
+      sourceEmployerName,
+    } = input;
 
     // START LOG: Detailed trace of the initiation
     console.log(
@@ -76,7 +87,12 @@ export class FinancialEntryService {
         .values({
           ...input,
           amount: input.amount.toString(),
+          slipId: input.slipId ?? null,
           sourceDocumentId: input.sourceDocumentId ?? null,
+          metadata: {
+            ...(sourceSlipGroupId ? { sourceSlipGroupId } : {}),
+            ...(sourceEmployerName ? { sourceEmployerName } : {}),
+          },
         })
         .returning();
 
@@ -115,6 +131,113 @@ export class FinancialEntryService {
     }
   }
 
+  async createSlip(
+    input: CreateFinancialSlipInput,
+    userId: string,
+  ): Promise<FinancialSlip> {
+    const [entity] = await this.db
+      .select()
+      .from(fiscalEntities)
+      .where(
+        and(
+          eq(fiscalEntities.id, input.entityId),
+          eq(fiscalEntities.userId, userId),
+        ),
+      )
+      .limit(1);
+
+    if (!entity) {
+      throw new NotFoundException(
+        `Fiscal entity: ${input.entityId} not found for user ID: ${userId}`,
+      );
+    }
+
+    if (input.sourceDocumentId) {
+      const [document] = await this.db
+        .select({ id: documents.id })
+        .from(documents)
+        .where(
+          and(
+            eq(documents.id, input.sourceDocumentId),
+            eq(documents.userId, userId),
+            eq(documents.entityId, input.entityId),
+          ),
+        )
+        .limit(1);
+
+      if (!document) {
+        throw new NotFoundException(
+          `Document ${input.sourceDocumentId} not found for this entity`,
+        );
+      }
+    }
+
+    const { slip, entries } = await this.db.transaction(async (tx) => {
+      const [createdSlip] = await tx
+        .insert(financialSlips)
+        .values({
+          entityId: input.entityId,
+          type: input.type,
+          employerName: input.employerName,
+          taxYear: input.taxYear,
+          slipDate: input.slipDate,
+          sourceDocumentId: input.sourceDocumentId ?? null,
+        })
+        .returning();
+
+      const createdEntries = await tx
+        .insert(financialEntries)
+        .values(
+          input.entries.map((entry) => ({
+            entityId: input.entityId,
+            slipId: createdSlip.id,
+            type: entry.type,
+            category: entry.category,
+            amount: entry.amount.toString(),
+            currency: entry.currency,
+            date: input.slipDate,
+            taxYear: input.taxYear,
+            sourceDocumentId: null,
+          })),
+        )
+        .returning();
+
+      return { slip: createdSlip, entries: createdEntries };
+    });
+
+    try {
+      await this.aiService.invalidateFinancialCache(
+        input.entityId,
+        input.taxYear,
+      );
+      await this.aiService.invalidateFinancialCache(input.entityId);
+    } catch (cacheError) {
+      this.logger.error(
+        `Failed to invalidate AI financial cache for entity ${input.entityId} after creating slip ${slip.id}`,
+        cacheError instanceof Error ? cacheError.stack : undefined,
+      );
+    }
+
+    return {
+      id: slip.id,
+      entityId: slip.entityId,
+      type: slip.type as TaxSlipType,
+      employerName: slip.employerName,
+      taxYear: slip.taxYear,
+      slipDate: slip.slipDate,
+      sourceDocumentId: slip.sourceDocumentId ?? undefined,
+      entries: entries.map((entry) =>
+        this.mapToModel(entry, {
+          id: slip.id,
+          employerName: slip.employerName,
+          sourceDocumentId: slip.sourceDocumentId,
+        }),
+      ),
+      createdAt: slip.createdAt,
+      updatedAt: slip.updatedAt,
+    };
+  }
+
   async findByEntity(
     entityId: string,
     taxYear?: string,
@@ -130,13 +253,19 @@ export class FinancialEntryService {
       const entries = await this.db
         .select()
         .from(financialEntries)
+        .leftJoin(
+          financialSlips,
+          eq(financialEntries.slipId, financialSlips.id),
+        )
         .where(and(...filters));
 
       console.log(
         `[FinancialEntryService] Retrieved ${entries.length} entries for Entity: ${entityId}`,
       );
 
-      return entries.map((entry) => this.mapToModel(entry));
+      return entries.map((row) =>
+        this.mapToModel(row.financial_entries, row.financial_slips ?? null),
+      );
     } catch (error) {
       console.error(
         `[FinancialEntryService] Error fetching ledger for Entity: ${entityId}`,
@@ -163,6 +292,10 @@ export class FinancialEntryService {
       const entries = await this.db
         .select()
         .from(financialEntries)
+        .leftJoin(
+          financialSlips,
+          eq(financialEntries.slipId, financialSlips.id),
+        )
         .where(and(...filters))
         .limit(take + 1)
         .offset(skip);
@@ -176,7 +309,9 @@ export class FinancialEntryService {
       );
 
       return {
-        items: items.map((entry) => this.mapToModel(entry)),
+        items: items.map((row) =>
+          this.mapToModel(row.financial_entries, row.financial_slips ?? null),
+        ),
         total: total ?? skip + items.length + (hasMore ? 1 : 0),
         skip,
         take,
@@ -198,6 +333,10 @@ export class FinancialEntryService {
       const result = await this.db
         .select()
         .from(financialEntries)
+        .leftJoin(
+          financialSlips,
+          eq(financialEntries.slipId, financialSlips.id),
+        )
         .innerJoin(
           fiscalEntities,
           eq(financialEntries.entityId, fiscalEntities.id),
@@ -223,7 +362,10 @@ export class FinancialEntryService {
         `[FinancialEntryService] Successfully retrieved entry ID: ${entryId}`,
       );
 
-      return this.mapToModel(result[0].financial_entries);
+      return this.mapToModel(
+        result[0].financial_entries,
+        result[0].financial_slips ?? null,
+      );
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;
@@ -234,6 +376,62 @@ export class FinancialEntryService {
       );
       throw error;
     }
+  }
+
+  async delete(entryId: string, userId: string): Promise<boolean> {
+    const result = await this.db
+      .select({
+        id: financialEntries.id,
+        entityId: financialEntries.entityId,
+        taxYear: financialEntries.taxYear,
+      })
+      .from(financialEntries)
+      .innerJoin(
+        fiscalEntities,
+        eq(financialEntries.entityId, fiscalEntities.id),
+      )
+      .where(
+        and(
+          eq(financialEntries.id, entryId),
+          eq(fiscalEntities.userId, userId),
+        ),
+      )
+      .limit(1);
+
+    const entry = result[0];
+    if (!entry) {
+      throw new NotFoundException(
+        `Financial entry with ID ${entryId} not found`,
+      );
+    }
+
+    const deletedRows = await this.db
+      .delete(financialEntries)
+      .where(eq(financialEntries.id, entryId))
+      .returning({ id: financialEntries.id });
+
+    if (deletedRows.length === 0) {
+      throw new NotFoundException(
+        `Financial entry with ID ${entryId} not found`,
+      );
+    }
+
+    try {
+      await this.aiService.invalidateFinancialCache(
+        entry.entityId,
+        entry.taxYear,
+      );
+      if (entry.taxYear) {
+        await this.aiService.invalidateFinancialCache(entry.entityId);
+      }
+    } catch (cacheError) {
+      this.logger.error(
+        `Failed to invalidate AI financial cache for entity ${entry.entityId} after deleting entry ${entryId}`,
+        cacheError instanceof Error ? cacheError.stack : undefined,
+      );
+    }
+
+    return true;
   }
 
   async extractFromDocument(
@@ -379,12 +577,36 @@ export class FinancialEntryService {
 
   private mapToModel(
     entry: typeof financialEntries.$inferSelect,
+    slip?: Pick<
+      typeof financialSlips.$inferSelect,
+      'id' | 'employerName' | 'sourceDocumentId'
+    > | null,
   ): FinancialEntry {
+    const metadata: Record<string, unknown> =
+      entry.metadata && typeof entry.metadata === 'object'
+        ? (entry.metadata as Record<string, unknown>)
+        : {};
+
+    const sourceSlipGroupId =
+      slip?.id ??
+      (typeof metadata.sourceSlipGroupId === 'string'
+        ? metadata.sourceSlipGroupId
+        : undefined);
+    const sourceEmployerName =
+      slip?.employerName ??
+      (typeof metadata.sourceEmployerName === 'string'
+        ? metadata.sourceEmployerName
+        : undefined);
+
     return {
       ...entry,
       type: entry.type as FinancialEntry['type'],
       amount: parseFloat(entry.amount),
-      sourceDocumentId: entry.sourceDocumentId ?? undefined,
+      sourceDocumentId:
+        entry.sourceDocumentId ?? slip?.sourceDocumentId ?? undefined,
+      slipId: entry.slipId ?? undefined,
+      sourceSlipGroupId,
+      sourceEmployerName,
     };
   }
 }

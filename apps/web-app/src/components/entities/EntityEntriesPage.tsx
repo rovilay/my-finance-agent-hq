@@ -1,11 +1,33 @@
 import { useState, useMemo } from 'react';
-import { Card, CardContent, Button, Tabs, Tab, Container } from '@/components/ui';
-import { Plus, Package, Loader2, FileText, PenLine } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  Button,
+  Tabs,
+  Tab,
+  Container,
+  ConfirmationModal,
+} from '@/components/ui';
+import {
+  Plus,
+  Package,
+  Loader2,
+  FileText,
+  PenLine,
+  ReceiptText,
+  Link2,
+  Trash2,
+  Building2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { BackButton } from '../BackButton';
-import { FinancialEntry, FinancialType, useGetLedgerQuery } from '@/lib/graphql/generated';
-import { format } from 'date-fns';
-import { TYPE_CONFIG } from './constants';
+import {
+  FinancialEntry,
+  FinancialType,
+  useDeleteFinancialEntryMutation,
+  useGetLedgerQuery,
+} from '@/lib/graphql/generated';
+import { TYPE_CONFIG, formatUtcCalendarDate } from './constants';
 import EntryInfoModal from './EntryInfoModal';
 import { Pagination } from '../Pagination';
 import { usePagination } from '@/hooks/usePagination';
@@ -20,6 +42,9 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
   const [selectedEntry, setSelectedEntry] = useState<FinancialEntry | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<FinancialType | 'ALL'>('ALL');
+  const [selectedSlipGroupId, setSelectedSlipGroupId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [entryIdPendingDelete, setEntryIdPendingDelete] = useState<string | null>(null);
 
   const { data, loading, error } = useGetLedgerQuery({
     variables: {
@@ -27,12 +52,42 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
       pagination: { skip, take },
     },
   });
+  const [deleteFinancialEntry, { loading: deletingEntry }] = useDeleteFinancialEntryMutation({
+    refetchQueries: ['GetLedger', 'GetTaxProjection'],
+    awaitRefetchQueries: true,
+  });
+
+  const handleDeleteEntry = async (entryId: string): Promise<boolean> => {
+    setDeleteError(null);
+    try {
+      await deleteFinancialEntry({
+        variables: { id: entryId },
+      });
+      if (selectedEntry?.id === entryId) {
+        setIsModalOpen(false);
+        setSelectedEntry(null);
+      }
+      return true;
+    } catch (mutationError) {
+      setDeleteError(
+        mutationError instanceof Error
+          ? mutationError.message
+          : 'Failed to delete entry. Please try again.'
+      );
+      return false;
+    }
+  };
 
   const allEntries = data?.financialEntries.items || [];
-  const entries =
-    selectedType === 'ALL' ? allEntries : allEntries.filter(entry => entry.type === selectedType);
+  const entries = allEntries.filter(entry => {
+    const matchesType = selectedType === 'ALL' || entry.type === selectedType;
+    const entrySlipId = entry.slipId ?? entry.sourceSlipGroupId;
+    const matchesSlipGroup = !selectedSlipGroupId || entrySlipId === selectedSlipGroupId;
+    return matchesType && matchesSlipGroup;
+  });
   const total = data?.financialEntries.total || 0;
   const hasMore = data?.financialEntries.hasMore || false;
+  const pendingDeleteEntry = allEntries.find(entry => entry.id === entryIdPendingDelete) ?? null;
 
   // Generate tabs with counts
   const tabs: Tab[] = useMemo(
@@ -72,12 +127,20 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
             <div>
               <h1 className="text-3xl font-bold text-neutral-900 mb-2">Financial Entries</h1>
             </div>
-            <Link href={`/entities/${entityId}/entries/create`}>
-              <Button variant="primary" size="lg">
-                <Plus className="w-5 h-5 mr-2" />
-                New Entry
-              </Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link href={`/entities/${entityId}/entries/slips/new`}>
+                <Button variant="primary" size="lg">
+                  <ReceiptText className="w-5 h-5 mr-2" />
+                  Add from tax slip
+                </Button>
+              </Link>
+              <Link href={`/entities/${entityId}/entries/create`}>
+                <Button variant="outline" size="lg">
+                  <Plus className="w-5 h-5 mr-2" />
+                  New Entry
+                </Button>
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -89,6 +152,26 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
               activeTab={selectedType}
               onTabChange={tabId => setSelectedType(tabId as FinancialType | 'ALL')}
             />
+            {selectedSlipGroupId && (
+              <div className="mt-3 inline-flex items-center gap-2 rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm text-violet-800">
+                <Link2 className="w-4 h-4" />
+                Filtering by slip group
+                <span className="font-mono text-xs">{selectedSlipGroupId}</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2"
+                  onClick={() => setSelectedSlipGroupId(null)}
+                >
+                  Clear
+                </Button>
+              </div>
+            )}
+            {deleteError && (
+              <div className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {deleteError}
+              </div>
+            )}
           </div>
         )}
 
@@ -119,12 +202,20 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
             <CardContent className="py-12 text-center">
               <Package className="w-16 h-16 text-neutral-300 mx-auto mb-4" />
               <p className="text-neutral-500 mb-4">No financial entries yet</p>
-              <Link href={`/entities/${entityId}/entries/create`}>
-                <Button variant="primary">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Your First Entry
-                </Button>
-              </Link>
+              <div className="flex flex-col sm:flex-row justify-center gap-2">
+                <Link href={`/entities/${entityId}/entries/slips/new`}>
+                  <Button variant="primary">
+                    <ReceiptText className="w-4 h-4 mr-2" />
+                    Add from tax slip
+                  </Button>
+                </Link>
+                <Link href={`/entities/${entityId}/entries/create`}>
+                  <Button variant="outline">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Create manual entry
+                  </Button>
+                </Link>
+              </div>
             </CardContent>
           </Card>
         )}
@@ -134,10 +225,21 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
           <Card>
             <CardContent className="py-12 text-center">
               <Package className="w-16 h-16 text-neutral-300 mx-auto mb-4" />
-              <p className="text-neutral-500 mb-2">No entries found for type "{selectedType}"</p>
-              <Button onClick={() => setSelectedType('ALL')} variant="outline">
-                Show All Entries
-              </Button>
+              <p className="text-neutral-500 mb-2">
+                {selectedSlipGroupId
+                  ? 'No entries found for this slip group.'
+                  : `No entries found for type "${selectedType}"`}
+              </p>
+              <div className="flex justify-center gap-2">
+                <Button onClick={() => setSelectedType('ALL')} variant="outline">
+                  Show All Types
+                </Button>
+                {selectedSlipGroupId && (
+                  <Button onClick={() => setSelectedSlipGroupId(null)} variant="outline">
+                    Clear Slip Group Filter
+                  </Button>
+                )}
+              </div>
             </CardContent>
           </Card>
         )}
@@ -148,14 +250,16 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
             {entries.map(entry => {
               const config = TYPE_CONFIG[entry.type];
               const Icon = config.icon;
+              console.log(entry);
 
               return (
                 <Card
                   key={entry.id}
-                  className="hover:shadow-md transition-shadow cursor-pointer"
+                  className="group hover:shadow-md transition-shadow cursor-pointer"
                   onClick={() => {
                     setSelectedEntry(entry);
                     setIsModalOpen(true);
+                    setDeleteError(null);
                   }}
                 >
                   <CardContent className="p-2">
@@ -183,15 +287,27 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
                                 Manual entry
                               </span>
                             )}
+                            {(entry.slipId ?? entry.sourceSlipGroupId) && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700">
+                                <Link2 className="w-3 h-3" />
+                                Slip
+                              </span>
+                            )}
+                            {entry.sourceEmployerName && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+                                <Building2 className="w-3 h-3" />
+                                Employer: {entry.sourceEmployerName}
+                              </span>
+                            )}
                           </div>
-                          <div className="flex items-center gap-4 text-sm text-neutral-500">
-                            <span>{format(new Date(entry.date), 'MMM dd, yyyy')}</span>
+                          <div className="flex items-center gap-4 text-xs text-neutral-500">
+                            <span>{formatUtcCalendarDate(entry.date, 'short')}</span>
                             <span>•</span>
                             <span>Tax Year {entry.taxYear}</span>
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-6">
+                      <div className="relative flex items-center justify-end">
                         <div className="text-right">
                           <div className="text font-bold text-neutral-900">
                             {entry.currency} $
@@ -199,6 +315,24 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
                               minimumFractionDigits: 2,
                               maximumFractionDigits: 2,
                             })}
+                          </div>
+                        </div>
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-end opacity-0 transition duration-200 group-hover:opacity-100">
+                          <div className="pointer-events-auto flex items-center gap-2 bg-gradient-to-l from-neutral-50/95 via-neutral-50/75 to-transparent pl-10">
+                            <button
+                              type="button"
+                              aria-label="Delete entry"
+                              title="Delete entry"
+                              className="rounded-md border border-red-200 bg-white/95 p-2 text-red-600 shadow-sm transition hover:bg-red-50 disabled:cursor-not-allowed"
+                              onClick={event => {
+                                event.stopPropagation();
+                                setDeleteError(null);
+                                setEntryIdPendingDelete(entry.id);
+                              }}
+                              disabled={deletingEntry}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
                           </div>
                         </div>
                       </div>
@@ -225,8 +359,38 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
         onClose={() => {
           setIsModalOpen(false);
           setSelectedEntry(null);
+          setDeleteError(null);
         }}
         entry={selectedEntry}
+        onViewSlipGroup={slipGroupId => {
+          setSelectedSlipGroupId(slipGroupId);
+        }}
+        onRequestDeleteEntry={entryId => {
+          setDeleteError(null);
+          setEntryIdPendingDelete(entryId);
+        }}
+        isDeletingEntry={deletingEntry}
+        deleteError={deleteError}
+      />
+
+      <ConfirmationModal
+        isOpen={Boolean(pendingDeleteEntry)}
+        onClose={() => {
+          if (deletingEntry) return;
+          setEntryIdPendingDelete(null);
+        }}
+        onConfirm={async () => {
+          if (!entryIdPendingDelete) return;
+          const didDelete = await handleDeleteEntry(entryIdPendingDelete);
+          if (didDelete) {
+            setEntryIdPendingDelete(null);
+          }
+        }}
+        title="Delete entry"
+        description={`Delete "${pendingDeleteEntry?.category ?? 'this entry'}" permanently? This action cannot be undone.`}
+        confirmText="Delete entry"
+        isConfirming={deletingEntry}
+        error={deleteError}
       />
     </div>
   );

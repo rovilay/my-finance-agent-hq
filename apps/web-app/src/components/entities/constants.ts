@@ -239,3 +239,25 @@ export const getFailureReason = (
   if (!supported.includes(mimeType)) return 'unsupported_type';
   return 'processing_error';
 };
+
+const UTC_SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  month: 'short',
+  day: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+const UTC_LONG_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
+  month: 'long',
+  day: '2-digit',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+export const formatUtcCalendarDate = (value: Date | string, style: 'short' | 'long' = 'short') => {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return style === 'long'
+    ? UTC_LONG_DATE_FORMATTER.format(date)
+    : UTC_SHORT_DATE_FORMATTER.format(date);
+};

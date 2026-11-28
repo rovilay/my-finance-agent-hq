@@ -167,7 +167,7 @@ export default function SignUpPage() {
                   type="submit"
                   variant="primary"
                   size="lg"
-                  className="w-full disabled:cursor-auto"
+                  className="w-full"
                   disabled={isLoading || !agreedToTerms}
                 >
                   {isLoading ? (
@@ -196,7 +196,7 @@ export default function SignUpPage() {
                 <Button
                   variant="outline"
                   size="md"
-                  className="w-full disabled:cursor-auto"
+                  className="w-full"
                   onClick={handleGoogleSignIn}
                   disabled={isLoading || !agreedToTerms}
                 >

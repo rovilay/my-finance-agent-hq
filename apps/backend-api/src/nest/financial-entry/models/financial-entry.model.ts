@@ -17,6 +17,15 @@ export enum FinancialType {
 
 registerEnumType(FinancialType, { name: 'FinancialType' });
 
+export enum TaxSlipType {
+  T4 = 'T4',
+  T5 = 'T5',
+  T4A = 'T4A',
+  T2202 = 'T2202',
+}
+
+registerEnumType(TaxSlipType, { name: 'TaxSlipType' });
+
 @ObjectType()
 export class FinancialEntry {
   @Field(() => ID)
@@ -45,6 +54,15 @@ export class FinancialEntry {
 
   @Field({ nullable: true })
   sourceDocumentId?: string;
+
+  @Field({ nullable: true })
+  slipId?: string;
+
+  @Field({ nullable: true })
+  sourceSlipGroupId?: string;
+
+  @Field({ nullable: true })
+  sourceEmployerName?: string;
 
   @Field()
   createdAt: Date;
@@ -78,6 +96,87 @@ export class CreateFinancialEntryInput {
 
   @Field({ nullable: true })
   sourceDocumentId?: string;
+
+  @Field({ nullable: true })
+  slipId?: string;
+
+  @Field({ nullable: true })
+  sourceSlipGroupId?: string;
+
+  @Field({ nullable: true })
+  sourceEmployerName?: string;
+}
+
+@InputType()
+export class CreateFinancialSlipEntryInput {
+  @Field(() => FinancialType)
+  type: FinancialType;
+
+  @Field()
+  category: string;
+
+  @Field(() => Float)
+  amount: number;
+
+  @Field({ defaultValue: 'CAD' })
+  currency: string;
+}
+
+@InputType()
+export class CreateFinancialSlipInput {
+  @Field(() => String)
+  entityId: string;
+
+  @Field(() => TaxSlipType)
+  type: TaxSlipType;
+
+  @Field()
+  employerName: string;
+
+  @Field()
+  taxYear: string;
+
+  @Field()
+  slipDate: Date;
+
+  @Field({ nullable: true })
+  sourceDocumentId?: string;
+
+  @Field(() => [CreateFinancialSlipEntryInput])
+  entries: CreateFinancialSlipEntryInput[];
+}
+
+@ObjectType()
+export class FinancialSlip {
+  @Field(() => ID)
+  id: string;
+
+  @Field(() => ID)
+  entityId: string;
+
+  @Field(() => TaxSlipType)
+  type: TaxSlipType;
+
+  @Field()
+  employerName: string;
+
+  @Field()
+  taxYear: string;
+
+  @Field()
+  slipDate: Date;
+
+  @Field({ nullable: true })
+  sourceDocumentId?: string;
+
+  @Field(() => [FinancialEntry])
+  entries: FinancialEntry[];
+
+  @Field()
+  createdAt: Date;
+
+  @Field()
+  updatedAt: Date;
 }
 
 @InputType()

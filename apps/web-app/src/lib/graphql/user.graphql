@@ -23,3 +23,25 @@ mutation SyncUser($input: UserInput!) {
     updatedAt
   }
 }
+
+query GetMyOnboarding {
+  myOnboarding {
+    id
+    filingPath
+    arrivedThisYear
+    incomeSources
+    createdAt
+    updatedAt
+  }
+}
+
+mutation SaveOnboarding($input: SaveOnboardingInput!) {
+  saveOnboarding(input: $input) {
+    id
+    filingPath
+    arrivedThisYear
+    incomeSources
+    createdAt
+    updatedAt
+  }
+}

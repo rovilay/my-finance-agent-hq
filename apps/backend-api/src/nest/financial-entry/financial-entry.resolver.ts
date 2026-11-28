@@ -2,13 +2,18 @@ import { Mutation, Resolver, Query, Args, ID } from '@nestjs/graphql';
 import { FinancialEntryService } from './financial-entry.service';
 import {
   CreateFinancialEntryInput,
+  CreateFinancialSlipInput,
   FinancialEntry,
+  FinancialSlip,
   PaginatedFinancialEntry,
   ExtractFinancialEntryInput,
   ExtractedFinancialEntry,
 } from './models/financial-entry.model';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
-import { createFinancialEntrySchema } from '@hq/validation-schema';
+import {
+  createFinancialEntrySchema,
+  createFinancialSlipSchema,
+} from '@hq/validation-schema';
 import { UseGuards } from '@nestjs/common';
 import { GqlAuthGuard } from '../auth/guards/gql-auth.guard';
 import { PaginationInput } from '../common/models';
@@ -27,6 +32,23 @@ export class FinancialEntryResolver {
     input: CreateFinancialEntryInput,
   ) {
     return this.financialEntryService.create(input, user.id);
+  }
+
+  @Mutation(() => FinancialSlip)
+  async createFinancialSlip(
+    @CurrentUser() user: User,
+    @Args('input', new ZodValidationPipe(createFinancialSlipSchema))
+    input: CreateFinancialSlipInput,
+  ): Promise<FinancialSlip> {
+    return this.financialEntryService.createSlip(input, user.id);
+  }
+
+  @Mutation(() => Boolean)
+  async deleteFinancialEntry(
+    @CurrentUser() user: User,
+    @Args('id', { type: () => ID }) id: string,
+  ): Promise<boolean> {
+    return this.financialEntryService.delete(id, user.id);
   }
 
   @Query(() => PaginatedFinancialEntry, { name: 'financialEntries' })

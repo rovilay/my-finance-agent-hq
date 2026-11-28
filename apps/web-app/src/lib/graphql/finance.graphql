@@ -2,6 +2,7 @@ query GetLedger($entityId: ID!, $pagination: PaginationInput, $taxYear: String) 
   financialEntries(entityId: $entityId, pagination: $pagination, taxYear: $taxYear) {
     items {
       id
+      slipId
       amount
       category
       currency
@@ -10,6 +11,8 @@ query GetLedger($entityId: ID!, $pagination: PaginationInput, $taxYear: String) 
       taxYear
       type
       sourceDocumentId
+      sourceSlipGroupId
+      sourceEmployerName
       createdAt
       updatedAt
     }
@@ -23,6 +26,7 @@ query GetLedger($entityId: ID!, $pagination: PaginationInput, $taxYear: String) 
 query GetFinancialEntry($id: ID!) {
   financialEntry(id: $id) {
     id
+    slipId
     amount
     category
     currency
@@ -31,6 +35,8 @@ query GetFinancialEntry($id: ID!) {
     taxYear
     type
     sourceDocumentId
+    sourceSlipGroupId
+    sourceEmployerName
     createdAt
     updatedAt
   }
@@ -39,6 +45,7 @@ query GetFinancialEntry($id: ID!) {
 mutation AddFinancialEntry($input: CreateFinancialEntryInput!) {
   addFinancialEntry(input: $input) {
     id
+    slipId
     amount
     category
     currency
@@ -47,9 +54,45 @@ mutation AddFinancialEntry($input: CreateFinancialEntryInput!) {
     taxYear
     type
     sourceDocumentId
+    sourceSlipGroupId
+    sourceEmployerName
     createdAt
     updatedAt
   }
+}
+
+mutation CreateFinancialSlip($input: CreateFinancialSlipInput!) {
+  createFinancialSlip(input: $input) {
+    id
+    entityId
+    type
+    employerName
+    taxYear
+    slipDate
+    sourceDocumentId
+    createdAt
+    updatedAt
+    entries {
+      id
+      slipId
+      amount
+      category
+      currency
+      date
+      entityId
+      taxYear
+      type
+      sourceDocumentId
+      sourceSlipGroupId
+      sourceEmployerName
+      createdAt
+      updatedAt
+    }
+  }
+}
+
+mutation DeleteFinancialEntry($id: ID!) {
+  deleteFinancialEntry(id: $id)
 }
 
 mutation ExtractFinancialEntry($input: ExtractFinancialEntryInput!) {

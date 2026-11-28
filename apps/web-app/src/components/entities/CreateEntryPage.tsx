@@ -34,6 +34,7 @@ export default function CreateEntryPage({ entityId, onBack }: CreateEntryPagePro
     type: FinancialType.Income,
     date: '',
     taxYear: new Date().getFullYear().toString(),
+    sourceEmployerName: '',
   });
   const [customCategory, setCustomCategory] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -159,6 +160,9 @@ export default function CreateEntryPage({ entityId, onBack }: CreateEntryPagePro
             type: formData.type as FinancialType,
             date: formData.date,
             taxYear: formData.taxYear,
+            ...(formData.sourceEmployerName.trim()
+              ? { sourceEmployerName: formData.sourceEmployerName.trim() }
+              : {}),
             ...(sourceDocumentId ? { sourceDocumentId } : {}),
           },
         },
@@ -308,6 +312,32 @@ export default function CreateEntryPage({ entityId, onBack }: CreateEntryPagePro
                       <option value={FinancialType.TaxPaid}>Tax Paid</option>
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-neutral-700 mb-2">
+                    Employer / Payer Name (optional)
+                  </label>
+                  <Input
+                    type="text"
+                    value={formData.sourceEmployerName}
+                    onChange={e => {
+                      setFormData({ ...formData, sourceEmployerName: e.target.value });
+                      if (errors.sourceEmployerName) {
+                        setErrors({ ...errors, sourceEmployerName: '' });
+                      }
+                    }}
+                    className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
+                      errors.sourceEmployerName ? 'border-red-500' : 'border-neutral-300'
+                    }`}
+                    placeholder="e.g. Deel Inc."
+                  />
+                  {errors.sourceEmployerName && (
+                    <p className="mt-1 text-sm text-red-600 flex items-center gap-1">
+                      <AlertCircle className="w-4 h-4" />
+                      {errors.sourceEmployerName}
+                    </p>
+                  )}
                 </div>
 
                 <div>
