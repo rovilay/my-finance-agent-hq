@@ -28,7 +28,7 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "strictPropertyInitialization": false,
-    "types": ["node", "multer"],
+    "types": ["node", "multer", "jest"],
     "composite": true
   },
   "include": ["src/**/*"],
