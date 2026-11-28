@@ -27,6 +27,27 @@ export enum TaxSlipType {
 registerEnumType(TaxSlipType, { name: 'TaxSlipType' });
 
 @ObjectType()
+export class FinancialEntrySlip {
+  @Field(() => ID)
+  id: string;
+
+  @Field(() => TaxSlipType)
+  type: TaxSlipType;
+
+  @Field()
+  employerName: string;
+
+  @Field()
+  taxYear: string;
+
+  @Field()
+  slipDate: Date;
+
+  @Field({ nullable: true })
+  sourceDocumentId?: string;
+}
+
+@ObjectType()
 export class FinancialEntry {
   @Field(() => ID)
   id: string;
@@ -54,6 +75,9 @@ export class FinancialEntry {
 
   @Field({ nullable: true })
   slipId?: string;
+
+  @Field(() => FinancialEntrySlip, { nullable: true })
+  slip?: FinancialEntrySlip;
 
   @Field()
   createdAt: Date;

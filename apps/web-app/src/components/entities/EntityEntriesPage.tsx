@@ -8,7 +8,17 @@ import {
   Container,
   ConfirmationModal,
 } from '@/components/ui';
-import { Plus, Package, Loader2, PenLine, ReceiptText, Link2, Trash2 } from 'lucide-react';
+import {
+  Plus,
+  Package,
+  Loader2,
+  FileText,
+  PenLine,
+  ReceiptText,
+  Link2,
+  Trash2,
+  Building2,
+} from 'lucide-react';
 import Link from 'next/link';
 import { BackButton } from '../BackButton';
 import {
@@ -77,6 +87,9 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
   const total = data?.financialEntries.total || 0;
   const hasMore = data?.financialEntries.hasMore || false;
   const pendingDeleteEntry = allEntries.find(entry => entry.id === entryIdPendingDelete) ?? null;
+  const selectedSlip = selectedSlipGroupId
+    ? (allEntries.find(entry => entry.slipId === selectedSlipGroupId)?.slip ?? null)
+    : null;
 
   // Generate tabs with counts
   const tabs: Tab[] = useMemo(
@@ -144,8 +157,17 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
             {selectedSlipGroupId && (
               <div className="mt-3 inline-flex items-center gap-2 rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm text-violet-800">
                 <Link2 className="w-4 h-4" />
-                Filtering by slip group
-                <span className="font-mono text-xs">{selectedSlipGroupId}</span>
+                {selectedSlip ? (
+                  <>
+                    Filtering by {selectedSlip.type} slip
+                    <span className="font-medium">({selectedSlip.employerName})</span>
+                  </>
+                ) : (
+                  <>
+                    Filtering by slip group
+                    <span className="font-mono text-xs">{selectedSlipGroupId}</span>
+                  </>
+                )}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -266,10 +288,24 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
                               {config.label}
                             </span>
                             {entry.slipId ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700">
-                                <Link2 className="w-3 h-3" />
-                                Slip
-                              </span>
+                              <>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700">
+                                  <Link2 className="w-3 h-3" />
+                                  {entry.slip ? `${entry.slip.type} Slip` : 'Slip'}
+                                </span>
+                                {entry.slip?.employerName && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+                                    <Building2 className="w-3 h-3" />
+                                    {entry.slip.employerName}
+                                  </span>
+                                )}
+                                {entry.slip?.sourceDocumentId && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
+                                    <FileText className="w-3 h-3" />
+                                    From document
+                                  </span>
+                                )}
+                              </>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-neutral-100 text-neutral-500">
                                 <PenLine className="w-3 h-3" />

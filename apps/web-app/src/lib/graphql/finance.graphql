@@ -3,6 +3,14 @@ query GetLedger($entityId: ID!, $pagination: PaginationInput, $taxYear: String) 
     items {
       id
       slipId
+      slip {
+        id
+        type
+        employerName
+        taxYear
+        slipDate
+        sourceDocumentId
+      }
       amount
       category
       currency
@@ -24,6 +32,14 @@ query GetFinancialEntry($id: ID!) {
   financialEntry(id: $id) {
     id
     slipId
+    slip {
+      id
+      type
+      employerName
+      taxYear
+      slipDate
+      sourceDocumentId
+    }
     amount
     category
     currency
@@ -66,6 +82,14 @@ mutation CreateFinancialSlip($input: CreateFinancialSlipInput!) {
     entries {
       id
       slipId
+      slip {
+        id
+        type
+        employerName
+        taxYear
+        slipDate
+        sourceDocumentId
+      }
       amount
       category
       currency

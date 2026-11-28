@@ -85,10 +85,20 @@ type FinancialEntry {
   date: DateTime!
   entityId: ID!
   id: ID!
+  slip: FinancialEntrySlip
   slipId: String
   taxYear: String!
   type: FinancialType!
   updatedAt: DateTime!
+}
+
+type FinancialEntrySlip {
+  employerName: String!
+  id: ID!
+  slipDate: DateTime!
+  sourceDocumentId: String
+  taxYear: String!
+  type: TaxSlipType!
 }
 
 type FinancialSlip {

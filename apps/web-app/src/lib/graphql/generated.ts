@@ -101,10 +101,21 @@ export type FinancialEntry = {
   date: Scalars['DateTime']['output'];
   entityId: Scalars['ID']['output'];
   id: Scalars['ID']['output'];
+  slip?: Maybe<FinancialEntrySlip>;
   slipId?: Maybe<Scalars['String']['output']>;
   taxYear: Scalars['String']['output'];
   type: FinancialType;
   updatedAt: Scalars['DateTime']['output'];
+};
+
+export type FinancialEntrySlip = {
+  __typename?: 'FinancialEntrySlip';
+  employerName: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  slipDate: Scalars['DateTime']['output'];
+  sourceDocumentId?: Maybe<Scalars['String']['output']>;
+  taxYear: Scalars['String']['output'];
+  type: TaxSlipType;
 };
 
 export type FinancialSlip = {
@@ -461,14 +472,14 @@ export type GetLedgerQueryVariables = Exact<{
 }>;
 
 
-export type GetLedgerQuery = { __typename?: 'Query', financialEntries: { __typename?: 'PaginatedFinancialEntry', total: number, skip: number, take: number, hasMore: boolean, items: Array<{ __typename?: 'FinancialEntry', id: string, slipId?: string | null, amount: number, category: string, currency: string, date: any, entityId: string, taxYear: string, type: FinancialType, createdAt: any, updatedAt: any }> } };
+export type GetLedgerQuery = { __typename?: 'Query', financialEntries: { __typename?: 'PaginatedFinancialEntry', total: number, skip: number, take: number, hasMore: boolean, items: Array<{ __typename?: 'FinancialEntry', id: string, slipId?: string | null, amount: number, category: string, currency: string, date: any, entityId: string, taxYear: string, type: FinancialType, createdAt: any, updatedAt: any, slip?: { __typename?: 'FinancialEntrySlip', id: string, type: TaxSlipType, employerName: string, taxYear: string, slipDate: any, sourceDocumentId?: string | null } | null }> } };
 
 export type GetFinancialEntryQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type GetFinancialEntryQuery = { __typename?: 'Query', financialEntry: { __typename?: 'FinancialEntry', id: string, slipId?: string | null, amount: number, category: string, currency: string, date: any, entityId: string, taxYear: string, type: FinancialType, createdAt: any, updatedAt: any } };
+export type GetFinancialEntryQuery = { __typename?: 'Query', financialEntry: { __typename?: 'FinancialEntry', id: string, slipId?: string | null, amount: number, category: string, currency: string, date: any, entityId: string, taxYear: string, type: FinancialType, createdAt: any, updatedAt: any, slip?: { __typename?: 'FinancialEntrySlip', id: string, type: TaxSlipType, employerName: string, taxYear: string, slipDate: any, sourceDocumentId?: string | null } | null } };
 
 export type AddFinancialEntryMutationVariables = Exact<{
   input: CreateFinancialEntryInput;
@@ -482,7 +493,7 @@ export type CreateFinancialSlipMutationVariables = Exact<{
 }>;
 
 
-export type CreateFinancialSlipMutation = { __typename?: 'Mutation', createFinancialSlip: { __typename?: 'FinancialSlip', id: string, entityId: string, type: TaxSlipType, employerName: string, taxYear: string, slipDate: any, sourceDocumentId?: string | null, createdAt: any, updatedAt: any, entries: Array<{ __typename?: 'FinancialEntry', id: string, slipId?: string | null, amount: number, category: string, currency: string, date: any, entityId: string, taxYear: string, type: FinancialType, createdAt: any, updatedAt: any }> } };
+export type CreateFinancialSlipMutation = { __typename?: 'Mutation', createFinancialSlip: { __typename?: 'FinancialSlip', id: string, entityId: string, type: TaxSlipType, employerName: string, taxYear: string, slipDate: any, sourceDocumentId?: string | null, createdAt: any, updatedAt: any, entries: Array<{ __typename?: 'FinancialEntry', id: string, slipId?: string | null, amount: number, category: string, currency: string, date: any, entityId: string, taxYear: string, type: FinancialType, createdAt: any, updatedAt: any, slip?: { __typename?: 'FinancialEntrySlip', id: string, type: TaxSlipType, employerName: string, taxYear: string, slipDate: any, sourceDocumentId?: string | null } | null }> } };
 
 export type DeleteFinancialEntryMutationVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -956,6 +967,14 @@ export const GetLedgerDocument = gql`
     items {
       id
       slipId
+      slip {
+        id
+        type
+        employerName
+        taxYear
+        slipDate
+        sourceDocumentId
+      }
       amount
       category
       currency
@@ -1016,6 +1035,14 @@ export const GetFinancialEntryDocument = gql`
   financialEntry(id: $id) {
     id
     slipId
+    slip {
+      id
+      type
+      employerName
+      taxYear
+      slipDate
+      sourceDocumentId
+    }
     amount
     category
     currency
@@ -1122,6 +1149,14 @@ export const CreateFinancialSlipDocument = gql`
     entries {
       id
       slipId
+      slip {
+        id
+        type
+        employerName
+        taxYear
+        slipDate
+        sourceDocumentId
+      }
       amount
       category
       currency

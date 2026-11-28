@@ -213,7 +213,7 @@ export class FinancialEntryService {
       taxYear: slip.taxYear,
       slipDate: slip.slipDate,
       sourceDocumentId: slip.sourceDocumentId ?? undefined,
-      entries: entries.map((entry) => this.mapToModel(entry)),
+      entries: entries.map((entry) => this.mapToModel(entry, slip)),
       createdAt: slip.createdAt,
       updatedAt: slip.updatedAt,
     };
@@ -234,13 +234,19 @@ export class FinancialEntryService {
       const entries = await this.db
         .select()
         .from(financialEntries)
+        .leftJoin(
+          financialSlips,
+          eq(financialEntries.slipId, financialSlips.id),
+        )
         .where(and(...filters));
 
       console.log(
         `[FinancialEntryService] Retrieved ${entries.length} entries for Entity: ${entityId}`,
       );
 
-      return entries.map((entry) => this.mapToModel(entry));
+      return entries.map((row) =>
+        this.mapToModel(row.financial_entries, row.financial_slips ?? null),
+      );
     } catch (error) {
       console.error(
         `[FinancialEntryService] Error fetching ledger for Entity: ${entityId}`,
@@ -267,6 +273,10 @@ export class FinancialEntryService {
       const entries = await this.db
         .select()
         .from(financialEntries)
+        .leftJoin(
+          financialSlips,
+          eq(financialEntries.slipId, financialSlips.id),
+        )
         .where(and(...filters))
         .limit(take + 1)
         .offset(skip);
@@ -280,7 +290,9 @@ export class FinancialEntryService {
       );
 
       return {
-        items: items.map((entry) => this.mapToModel(entry)),
+        items: items.map((row) =>
+          this.mapToModel(row.financial_entries, row.financial_slips ?? null),
+        ),
         total: total ?? skip + items.length + (hasMore ? 1 : 0),
         skip,
         take,
@@ -302,6 +314,10 @@ export class FinancialEntryService {
       const result = await this.db
         .select()
         .from(financialEntries)
+        .leftJoin(
+          financialSlips,
+          eq(financialEntries.slipId, financialSlips.id),
+        )
         .innerJoin(
           fiscalEntities,
           eq(financialEntries.entityId, fiscalEntities.id),
@@ -327,7 +343,10 @@ export class FinancialEntryService {
         `[FinancialEntryService] Successfully retrieved entry ID: ${entryId}`,
       );
 
-      return this.mapToModel(result[0].financial_entries);
+      return this.mapToModel(
+        result[0].financial_entries,
+        result[0].financial_slips ?? null,
+      );
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;
@@ -539,12 +558,31 @@ export class FinancialEntryService {
 
   private mapToModel(
     entry: typeof financialEntries.$inferSelect,
+    slip?: Pick<
+      typeof financialSlips.$inferSelect,
+      | 'id'
+      | 'type'
+      | 'employerName'
+      | 'taxYear'
+      | 'slipDate'
+      | 'sourceDocumentId'
+    > | null,
   ): FinancialEntry {
     return {
       ...entry,
       type: entry.type as FinancialEntry['type'],
       amount: parseFloat(entry.amount),
       slipId: entry.slipId ?? undefined,
+      slip: slip
+        ? {
+            id: slip.id,
+            type: slip.type as TaxSlipType,
+            employerName: slip.employerName,
+            taxYear: slip.taxYear,
+            slipDate: slip.slipDate,
+            sourceDocumentId: slip.sourceDocumentId ?? undefined,
+          }
+        : undefined,
     };
   }
 }

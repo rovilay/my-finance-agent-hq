@@ -8,9 +8,18 @@ export interface ModalProps {
   description?: string;
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
+  zIndex?: number;
 }
 
-export function Modal({ isOpen, onClose, title, description, children, size = 'lg' }: ModalProps) {
+export function Modal({
+  isOpen,
+  onClose,
+  title,
+  description,
+  children,
+  size = 'lg',
+  zIndex,
+}: ModalProps) {
   const sizeMap = {
     sm: 'sm',
     md: 'md',
@@ -35,6 +44,7 @@ export function Modal({ isOpen, onClose, title, description, children, size = 'l
         blur: 3,
       }}
       padding="xl"
+      zIndex={zIndex}
     >
       {children}
     </MantineModal>

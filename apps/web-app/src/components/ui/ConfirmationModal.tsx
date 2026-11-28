@@ -26,7 +26,7 @@ export function ConfirmationModal({
   error,
 }: ConfirmationModalProps) {
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm">
+    <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm" zIndex={9999}>
       <div className="space-y-5">
         <div className="flex gap-3 rounded-lg border border-warning bg-warning-light p-4">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-warning-dark" />

@@ -2,7 +2,16 @@
 
 import { Modal } from '@/components/ui';
 import { format } from 'date-fns';
-import { Calendar, DollarSign, Tag, FileText, Clock, PenLine, Link2 } from 'lucide-react';
+import {
+  Calendar,
+  DollarSign,
+  Tag,
+  FileText,
+  Clock,
+  PenLine,
+  Link2,
+  Building2,
+} from 'lucide-react';
 import { TYPE_CONFIG, formatUtcCalendarDate } from './constants';
 import { FinancialEntry } from '@/lib/graphql';
 
@@ -30,6 +39,7 @@ export default function EntryInfoModal({
   const config = TYPE_CONFIG[entry.type as keyof typeof TYPE_CONFIG];
   const Icon = config?.icon;
   const linkedSlipId = entry.slipId;
+  const linkedSlip = entry.slip;
 
   return (
     <Modal
@@ -112,11 +122,17 @@ export default function EntryInfoModal({
             <span className="font-medium">Source</span>
           </div>
           {linkedSlipId ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-violet-50 text-violet-800 border border-violet-100">
                 <Link2 className="w-4 h-4" />
-                From tax slip
+                {linkedSlip ? `From ${linkedSlip.type} slip` : 'From tax slip'}
               </span>
+              {linkedSlip?.sourceDocumentId && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-blue-50 text-blue-800 border border-blue-100">
+                  <FileText className="w-4 h-4" />
+                  Extracted from document
+                </span>
+              )}
             </div>
           ) : (
             <div className="flex items-center gap-2">
@@ -134,12 +150,41 @@ export default function EntryInfoModal({
               <Link2 className="w-4 h-4" />
               <span className="font-medium">Linked slip</span>
             </div>
-            <div className="text-sm">
-              <div className="flex items-center gap-2 text-neutral-500 mb-1">
-                <Link2 className="w-4 h-4" />
-                <span>Slip ID</span>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              {linkedSlip && (
+                <>
+                  <div>
+                    <div className="flex items-center gap-1.5 text-neutral-500 mb-1">
+                      <FileText className="w-4 h-4" />
+                      <span>Slip Type</span>
+                    </div>
+                    <p className="text-neutral-900 font-semibold">{linkedSlip.type}</p>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1.5 text-neutral-500 mb-1">
+                      <Building2 className="w-4 h-4" />
+                      <span>Employer / Issuer</span>
+                    </div>
+                    <p className="text-neutral-900 font-semibold">{linkedSlip.employerName}</p>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-1.5 text-neutral-500 mb-1">
+                      <Calendar className="w-4 h-4" />
+                      <span>Slip Date</span>
+                    </div>
+                    <p className="text-neutral-900 font-medium">
+                      {formatUtcCalendarDate(linkedSlip.slipDate, 'long')}
+                    </p>
+                  </div>
+                </>
+              )}
+              <div>
+                <div className="flex items-center gap-1.5 text-neutral-500 mb-1">
+                  <Link2 className="w-4 h-4" />
+                  <span>Slip ID</span>
+                </div>
+                <p className="text-neutral-900 font-mono text-xs break-all">{linkedSlipId}</p>
               </div>
-              <p className="text-neutral-900 font-mono break-all">{linkedSlipId}</p>
             </div>
             {onViewSlipGroup && (
               <div className="mt-4">
