@@ -17,7 +17,11 @@ export const Badge = React.forwardRef<HTMLSpanElement, BadgeProps>(
     };
 
     return (
-      <span ref={ref} className={cnsMerge(variantClasses[variant], className)} {...props}>
+      <span
+        ref={ref}
+        className={cnsMerge(variantClasses[variant], 'p-2 rounded-lg', className)}
+        {...props}
+      >
         {children}
       </span>
     );
