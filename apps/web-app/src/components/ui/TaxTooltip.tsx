@@ -22,8 +22,8 @@ export const TaxTooltip: React.FC<TooltipProps> = ({
   icon = 'help',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [position, setPosition] = useState<'top' | 'bottom'>('bottom');
-  const tooltipRef = useRef<HTMLDivElement>(null);
+  const [vPos, setVPos] = useState<'top' | 'bottom'>('bottom');
+  const [hPos, setHPos] = useState<'left' | 'center' | 'right'>('left');
   const triggerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -31,9 +31,20 @@ export const TaxTooltip: React.FC<TooltipProps> = ({
       const rect = triggerRef.current.getBoundingClientRect();
       const spaceBelow = window.innerHeight - rect.bottom;
       const spaceAbove = rect.top;
+      const spaceRight = window.innerWidth - rect.left;
+      const spaceLeft = rect.right;
 
-      // If not enough space below, show above
-      setPosition(spaceBelow < 250 && spaceAbove > spaceBelow ? 'top' : 'bottom');
+      // 1. Vertical check
+      setVPos(spaceBelow < 250 && spaceAbove > spaceBelow ? 'top' : 'bottom');
+
+      // 2. Horizontal check (tooltip width is ~288px / w-72)
+      if (spaceRight < 340 && spaceLeft > 340) {
+        setHPos('right'); // Near right edge -> align right
+      } else if (rect.left > 180 && spaceRight > 180) {
+        setHPos('center'); // Plenty of room on both sides -> center
+      } else {
+        setHPos('left'); // Near left edge -> align left
+      }
     }
   }, [isOpen]);
 
@@ -43,8 +54,20 @@ export const TaxTooltip: React.FC<TooltipProps> = ({
     book: BookOpen,
   }[icon];
 
+  const horizontalClasses = {
+    left: 'left-0',
+    center: 'left-1/2 -translate-x-1/2',
+    right: 'right-0',
+  }[hPos];
+
+  const arrowHorizontalClasses = {
+    left: 'left-4',
+    center: 'left-1/2 -translate-x-1/2',
+    right: 'right-4',
+  }[hPos];
+
   return (
-    <div className="relative inline-block">
+    <div className="relative inline-block group">
       <div
         ref={triggerRef}
         className="inline-flex items-center gap-1 cursor-help group"
@@ -58,6 +81,7 @@ export const TaxTooltip: React.FC<TooltipProps> = ({
         <IconComponent className="w-4 h-4 text-neutral-400 group-hover:text-primary-500 transition-colors shrink-0" />
       </div>
 
+      {/* Fixed: Changed !isOpen to isOpen */}
       {isOpen && (
         <>
           {/* Backdrop for mobile */}
@@ -65,22 +89,21 @@ export const TaxTooltip: React.FC<TooltipProps> = ({
 
           {/* Tooltip */}
           <div
-            ref={tooltipRef}
             className={cnsMerge(
-              'absolute z-50 w-80 max-w-[90vw] bg-white rounded-lg shadow-xl border border-neutral-200 p-4',
+              'absolute z-50 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-xl border border-neutral-200 p-4',
               'animate-in fade-in-0 zoom-in-95 duration-200',
-              position === 'bottom'
-                ? 'top-full left-1/2 -translate-x-1/2 mt-2'
-                : 'bottom-full left-1/2 -translate-x-1/2 mb-2'
+              vPos === 'bottom' ? 'top-full mt-2' : 'bottom-full mb-2',
+              horizontalClasses
             )}
           >
             {/* Arrow */}
             <div
               className={cnsMerge(
-                'absolute left-1/2 -translate-x-1/2 w-3 h-3 bg-white border-neutral-200 rotate-45',
-                position === 'bottom'
+                'absolute w-3 h-3 bg-white border-neutral-200 rotate-45',
+                vPos === 'bottom'
                   ? 'top-0 -translate-y-1/2 border-t border-l'
-                  : 'bottom-0 translate-y-1/2 border-b border-r'
+                  : 'bottom-0 translate-y-1/2 border-b border-r',
+                arrowHorizontalClasses
               )}
             />
 

@@ -8,17 +8,7 @@ import {
   Container,
   ConfirmationModal,
 } from '@/components/ui';
-import {
-  Plus,
-  Package,
-  Loader2,
-  FileText,
-  PenLine,
-  ReceiptText,
-  Link2,
-  Trash2,
-  Building2,
-} from 'lucide-react';
+import { Plus, Package, Loader2, PenLine, ReceiptText, Link2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { BackButton } from '../BackButton';
 import {
@@ -81,8 +71,7 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
   const allEntries = data?.financialEntries.items || [];
   const entries = allEntries.filter(entry => {
     const matchesType = selectedType === 'ALL' || entry.type === selectedType;
-    const entrySlipId = entry.slipId ?? entry.sourceSlipGroupId;
-    const matchesSlipGroup = !selectedSlipGroupId || entrySlipId === selectedSlipGroupId;
+    const matchesSlipGroup = !selectedSlipGroupId || entry.slipId === selectedSlipGroupId;
     return matchesType && matchesSlipGroup;
   });
   const total = data?.financialEntries.total || 0;
@@ -276,27 +265,15 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
                             >
                               {config.label}
                             </span>
-                            {entry.sourceDocumentId ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">
-                                <FileText className="w-3 h-3" />
-                                From document
+                            {entry.slipId ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700">
+                                <Link2 className="w-3 h-3" />
+                                Slip
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-neutral-100 text-neutral-500">
                                 <PenLine className="w-3 h-3" />
                                 Manual entry
-                              </span>
-                            )}
-                            {(entry.slipId ?? entry.sourceSlipGroupId) && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-50 text-violet-700">
-                                <Link2 className="w-3 h-3" />
-                                Slip
-                              </span>
-                            )}
-                            {entry.sourceEmployerName && (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
-                                <Building2 className="w-3 h-3" />
-                                Employer: {entry.sourceEmployerName}
                               </span>
                             )}
                           </div>

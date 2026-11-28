@@ -29,7 +29,7 @@ describe('FinancialEntryService', () => {
       currency: 'CAD',
       date: new Date('2026-01-10'),
       taxYear: '2026',
-      sourceDocumentId: null,
+      slipId: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

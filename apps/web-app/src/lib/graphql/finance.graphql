@@ -10,9 +10,6 @@ query GetLedger($entityId: ID!, $pagination: PaginationInput, $taxYear: String) 
       entityId
       taxYear
       type
-      sourceDocumentId
-      sourceSlipGroupId
-      sourceEmployerName
       createdAt
       updatedAt
     }
@@ -34,9 +31,6 @@ query GetFinancialEntry($id: ID!) {
     entityId
     taxYear
     type
-    sourceDocumentId
-    sourceSlipGroupId
-    sourceEmployerName
     createdAt
     updatedAt
   }
@@ -53,9 +47,6 @@ mutation AddFinancialEntry($input: CreateFinancialEntryInput!) {
     entityId
     taxYear
     type
-    sourceDocumentId
-    sourceSlipGroupId
-    sourceEmployerName
     createdAt
     updatedAt
   }
@@ -82,9 +73,6 @@ mutation CreateFinancialSlip($input: CreateFinancialSlipInput!) {
       entityId
       taxYear
       type
-      sourceDocumentId
-      sourceSlipGroupId
-      sourceEmployerName
       createdAt
       updatedAt
     }

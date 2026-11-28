@@ -14,9 +14,6 @@ export const createFinancialEntrySchema = z.object({
   date: z.coerce.date(),
   taxYear: taxYearSchema,
   slipId: z.string().uuid('Invalid slip ID').optional(),
-  sourceDocumentId: z.string().uuid('Invalid source document ID').optional(),
-  sourceSlipGroupId: z.string().uuid('Invalid source slip group ID').optional(),
-  sourceEmployerName: z.string().min(1).max(120).optional(),
   metadata: z.record(z.unknown()).optional().default({}),
 });
 

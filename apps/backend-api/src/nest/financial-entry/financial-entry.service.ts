@@ -49,14 +49,7 @@ export class FinancialEntryService {
     input: CreateFinancialEntryInput,
     userId: string,
   ): Promise<FinancialEntry> {
-    const {
-      entityId,
-      type,
-      category,
-      taxYear,
-      sourceSlipGroupId,
-      sourceEmployerName,
-    } = input;
+    const { entityId, type, category, taxYear } = input;
 
     // START LOG: Detailed trace of the initiation
     console.log(
@@ -88,11 +81,6 @@ export class FinancialEntryService {
           ...input,
           amount: input.amount.toString(),
           slipId: input.slipId ?? null,
-          sourceDocumentId: input.sourceDocumentId ?? null,
-          metadata: {
-            ...(sourceSlipGroupId ? { sourceSlipGroupId } : {}),
-            ...(sourceEmployerName ? { sourceEmployerName } : {}),
-          },
         })
         .returning();
 
@@ -197,7 +185,6 @@ export class FinancialEntryService {
             currency: entry.currency,
             date: input.slipDate,
             taxYear: input.taxYear,
-            sourceDocumentId: null,
           })),
         )
         .returning();
@@ -226,13 +213,7 @@ export class FinancialEntryService {
       taxYear: slip.taxYear,
       slipDate: slip.slipDate,
       sourceDocumentId: slip.sourceDocumentId ?? undefined,
-      entries: entries.map((entry) =>
-        this.mapToModel(entry, {
-          id: slip.id,
-          employerName: slip.employerName,
-          sourceDocumentId: slip.sourceDocumentId,
-        }),
-      ),
+      entries: entries.map((entry) => this.mapToModel(entry)),
       createdAt: slip.createdAt,
       updatedAt: slip.updatedAt,
     };
@@ -253,19 +234,13 @@ export class FinancialEntryService {
       const entries = await this.db
         .select()
         .from(financialEntries)
-        .leftJoin(
-          financialSlips,
-          eq(financialEntries.slipId, financialSlips.id),
-        )
         .where(and(...filters));
 
       console.log(
         `[FinancialEntryService] Retrieved ${entries.length} entries for Entity: ${entityId}`,
       );
 
-      return entries.map((row) =>
-        this.mapToModel(row.financial_entries, row.financial_slips ?? null),
-      );
+      return entries.map((entry) => this.mapToModel(entry));
     } catch (error) {
       console.error(
         `[FinancialEntryService] Error fetching ledger for Entity: ${entityId}`,
@@ -292,10 +267,6 @@ export class FinancialEntryService {
       const entries = await this.db
         .select()
         .from(financialEntries)
-        .leftJoin(
-          financialSlips,
-          eq(financialEntries.slipId, financialSlips.id),
-        )
         .where(and(...filters))
         .limit(take + 1)
         .offset(skip);
@@ -309,9 +280,7 @@ export class FinancialEntryService {
       );
 
       return {
-        items: items.map((row) =>
-          this.mapToModel(row.financial_entries, row.financial_slips ?? null),
-        ),
+        items: items.map((entry) => this.mapToModel(entry)),
         total: total ?? skip + items.length + (hasMore ? 1 : 0),
         skip,
         take,
@@ -333,10 +302,6 @@ export class FinancialEntryService {
       const result = await this.db
         .select()
         .from(financialEntries)
-        .leftJoin(
-          financialSlips,
-          eq(financialEntries.slipId, financialSlips.id),
-        )
         .innerJoin(
           fiscalEntities,
           eq(financialEntries.entityId, fiscalEntities.id),
@@ -362,10 +327,7 @@ export class FinancialEntryService {
         `[FinancialEntryService] Successfully retrieved entry ID: ${entryId}`,
       );
 
-      return this.mapToModel(
-        result[0].financial_entries,
-        result[0].financial_slips ?? null,
-      );
+      return this.mapToModel(result[0].financial_entries);
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;
@@ -577,36 +539,12 @@ export class FinancialEntryService {
 
   private mapToModel(
     entry: typeof financialEntries.$inferSelect,
-    slip?: Pick<
-      typeof financialSlips.$inferSelect,
-      'id' | 'employerName' | 'sourceDocumentId'
-    > | null,
   ): FinancialEntry {
-    const metadata: Record<string, unknown> =
-      entry.metadata && typeof entry.metadata === 'object'
-        ? (entry.metadata as Record<string, unknown>)
-        : {};
-
-    const sourceSlipGroupId =
-      slip?.id ??
-      (typeof metadata.sourceSlipGroupId === 'string'
-        ? metadata.sourceSlipGroupId
-        : undefined);
-    const sourceEmployerName =
-      slip?.employerName ??
-      (typeof metadata.sourceEmployerName === 'string'
-        ? metadata.sourceEmployerName
-        : undefined);
-
     return {
       ...entry,
       type: entry.type as FinancialEntry['type'],
       amount: parseFloat(entry.amount),
-      sourceDocumentId:
-        entry.sourceDocumentId ?? slip?.sourceDocumentId ?? undefined,
       slipId: entry.slipId ?? undefined,
-      sourceSlipGroupId,
-      sourceEmployerName,
     };
   }
 }

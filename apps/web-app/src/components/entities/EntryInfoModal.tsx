@@ -2,16 +2,7 @@
 
 import { Modal } from '@/components/ui';
 import { format } from 'date-fns';
-import {
-  Calendar,
-  DollarSign,
-  Tag,
-  FileText,
-  Clock,
-  PenLine,
-  Link2,
-  Building2,
-} from 'lucide-react';
+import { Calendar, DollarSign, Tag, FileText, Clock, PenLine, Link2 } from 'lucide-react';
 import { TYPE_CONFIG, formatUtcCalendarDate } from './constants';
 import { FinancialEntry } from '@/lib/graphql';
 
@@ -38,7 +29,7 @@ export default function EntryInfoModal({
 
   const config = TYPE_CONFIG[entry.type as keyof typeof TYPE_CONFIG];
   const Icon = config?.icon;
-  const linkedSlipId = entry.slipId ?? entry.sourceSlipGroupId;
+  const linkedSlipId = entry.slipId;
 
   return (
     <Modal
@@ -112,33 +103,19 @@ export default function EntryInfoModal({
             </div>
             <p className="text-sm font-mono text-neutral-600 break-all">{entry.id}</p>
           </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm text-neutral-500">
-              <Building2 className="w-4 h-4" />
-              <span className="font-medium">Employer</span>
-            </div>
-            <p className="text-lg font-semibold text-neutral-900">
-              {entry.sourceEmployerName ?? '-'}
-            </p>
-          </div>
         </div>
 
         {/* Source */}
         <div className="pt-6 border-t border-neutral-200">
           <div className="flex items-center gap-2 text-sm text-neutral-500 mb-3">
-            {entry.sourceDocumentId ? (
-              <FileText className="w-4 h-4" />
-            ) : (
-              <PenLine className="w-4 h-4" />
-            )}
+            {linkedSlipId ? <Link2 className="w-4 h-4" /> : <PenLine className="w-4 h-4" />}
             <span className="font-medium">Source</span>
           </div>
-          {entry.sourceDocumentId ? (
+          {linkedSlipId ? (
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-blue-50 text-blue-800 border border-blue-100">
-                <FileText className="w-4 h-4" />
-                Extracted from a document
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-violet-50 text-violet-800 border border-violet-100">
+                <Link2 className="w-4 h-4" />
+                From tax slip
               </span>
             </div>
           ) : (

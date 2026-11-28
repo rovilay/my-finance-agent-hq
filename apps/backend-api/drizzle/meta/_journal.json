@@ -8,6 +8,20 @@
       "when": 1785424406928,
       "tag": "0000_thick_phil_sheldon",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795877651016,
+      "tag": "0001_add_financial_slips",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795890471872,
+      "tag": "0002_drop_entry_source_document_id",
+      "breakpoints": true
     }
   ]
 }

@@ -53,16 +53,7 @@ export class FinancialEntry {
   taxYear: string;
 
   @Field({ nullable: true })
-  sourceDocumentId?: string;
-
-  @Field({ nullable: true })
   slipId?: string;
-
-  @Field({ nullable: true })
-  sourceSlipGroupId?: string;
-
-  @Field({ nullable: true })
-  sourceEmployerName?: string;
 
   @Field()
   createdAt: Date;
@@ -95,16 +86,7 @@ export class CreateFinancialEntryInput {
   taxYear: string;
 
   @Field({ nullable: true })
-  sourceDocumentId?: string;
-
-  @Field({ nullable: true })
   slipId?: string;
-
-  @Field({ nullable: true })
-  sourceSlipGroupId?: string;
-
-  @Field({ nullable: true })
-  sourceEmployerName?: string;
 }
 
 @InputType()
