@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   documents,
+  financialSlips,
   DATABASE_CONNECTION,
   type DatabaseClient,
 } from '@hq/database';
@@ -301,6 +302,39 @@ export class DocumentService {
     );
 
     return this.mapDBDocToModel(updated);
+  }
+
+  async deleteDocument(documentId: string, userId: string): Promise<boolean> {
+    const doc = await this.findDocOrThrow(documentId, userId);
+
+    console.log(
+      `[DocumentService] 🗑️ Deleting Doc: ${documentId} for user: ${userId}`,
+    );
+
+    if (doc.storagePath) {
+      try {
+        await this.gcsService.delete(doc.storagePath);
+      } catch (storageError) {
+        console.warn(
+          `[DocumentService] Warning: failed to delete GCS object ${doc.storagePath}, proceeding with DB deletion`,
+          storageError,
+        );
+      }
+    }
+
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(financialSlips)
+        .set({ sourceDocumentId: null, updatedAt: new Date() })
+        .where(eq(financialSlips.sourceDocumentId, documentId));
+
+      await tx
+        .delete(documents)
+        .where(and(eq(documents.id, documentId), eq(documents.userId, userId)));
+    });
+
+    console.log(`[DocumentService] ✅ Deleted Doc: ${documentId}`);
+    return true;
   }
 
   async updateDocumentStatus(

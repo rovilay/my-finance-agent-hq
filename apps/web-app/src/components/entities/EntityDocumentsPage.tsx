@@ -1,10 +1,30 @@
 import { useState, useMemo } from 'react';
-import { Card, CardContent, Button, Tabs, Tab, Container } from '@/components/ui';
-import { FileText, Upload as UploadIcon, Loader2, AlertCircle, AlertTriangle } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  Button,
+  Tabs,
+  Tab,
+  Container,
+  ConfirmationModal,
+} from '@/components/ui';
+import {
+  FileText,
+  Upload as UploadIcon,
+  Loader2,
+  AlertCircle,
+  AlertTriangle,
+  Trash2,
+} from 'lucide-react';
 import DocumentUploadModal from '@/components/documents/DocumentUploadModal';
 import DocumentReviewModal from '@/components/documents/DocumentReviewModal';
 import { BackButton } from '../BackButton';
-import { useGetDocumentsByEntityQuery, DocumentStatus, type Document } from '@/lib/graphql';
+import {
+  useGetDocumentsByEntityQuery,
+  useDeleteDocumentMutation,
+  DocumentStatus,
+  type Document,
+} from '@/lib/graphql';
 import { format } from 'date-fns';
 import { Pagination } from '../Pagination';
 import { usePagination } from '@/hooks/usePagination';
@@ -20,6 +40,8 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [reviewDocument, setReviewDocument] = useState<Document | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<DocumentStatus | 'ALL'>('ALL');
+  const [documentIdPendingDelete, setDocumentIdPendingDelete] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const { take, skip, handleLoadMore, handleLoadPrevious } = usePagination({});
 
   const { data, loading, error, refetch } = useGetDocumentsByEntityQuery({
@@ -30,9 +52,34 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
     },
   });
 
+  const [deleteDocument, { loading: isDeletingDocument }] = useDeleteDocumentMutation({
+    refetchQueries: ['GetDocumentsByEntity'],
+  });
+
   const documents = data?.documentsByEntity.items || [];
   const total = data?.documentsByEntity.total || 0;
   const hasMore = data?.documentsByEntity.hasMore || false;
+  const pendingDeleteDocument = documents.find(doc => doc.id === documentIdPendingDelete) ?? null;
+
+  const handleConfirmDeleteDocument = async () => {
+    if (!documentIdPendingDelete) return;
+    setDeleteError(null);
+    try {
+      await deleteDocument({
+        variables: { id: documentIdPendingDelete },
+      });
+      if (reviewDocument?.id === documentIdPendingDelete) {
+        setReviewDocument(null);
+      }
+      setDocumentIdPendingDelete(null);
+    } catch (mutationError) {
+      setDeleteError(
+        mutationError instanceof Error
+          ? mutationError.message
+          : 'Failed to delete document. Please try again.'
+      );
+    }
+  };
 
   const formatFileSize = (sizeInKb: number) => {
     if (sizeInKb < 1024) {
@@ -218,6 +265,19 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
                             Retry
                           </Button>
                         )}
+                        <button
+                          type="button"
+                          aria-label="Delete document"
+                          title="Delete document"
+                          className="rounded-md border border-red-200 bg-white/95 p-2 text-red-600 shadow-sm transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                          onClick={event => {
+                            event.stopPropagation();
+                            setDeleteError(null);
+                            setDocumentIdPendingDelete(doc.id);
+                          }}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
                     {doc.status === DocumentStatus.Failed &&
@@ -281,6 +341,24 @@ export default function EntityDocumentsPage({ entityId, onBack }: EntityDocument
           }}
         />
       )}
+      <ConfirmationModal
+        isOpen={!!documentIdPendingDelete}
+        onClose={() => {
+          if (isDeletingDocument) return;
+          setDocumentIdPendingDelete(null);
+          setDeleteError(null);
+        }}
+        onConfirm={handleConfirmDeleteDocument}
+        title="Delete document?"
+        description={
+          pendingDeleteDocument
+            ? `Permanently delete "${pendingDeleteDocument.fileName}"? Any financial entries you already saved will not be affected.`
+            : 'Permanently delete this document? Any financial entries you already saved will not be affected.'
+        }
+        confirmText="Delete document"
+        isConfirming={isDeletingDocument}
+        error={deleteError}
+      />
     </div>
   );
 }

@@ -159,6 +159,7 @@ type Mutation {
   addFinancialEntry(input: CreateFinancialEntryInput!): FinancialEntry!
   createFinancialSlip(input: CreateFinancialSlipInput!): FinancialSlip!
   createFiscalEntity(input: FiscalEntityInput!): FiscalEntity!
+  deleteDocument(id: ID!): Boolean!
   deleteFinancialEntry(id: ID!): Boolean!
   deleteFiscalEntity(id: ID!): Boolean!
   extractFinancialEntry(

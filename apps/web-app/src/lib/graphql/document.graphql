@@ -61,3 +61,7 @@ mutation PurgeDocumentAfterPrefill($documentId: ID!) {
     status
   }
 }
+
+mutation DeleteDocument($id: ID!) {
+  deleteDocument(id: $id)
+}

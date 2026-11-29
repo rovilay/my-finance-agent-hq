@@ -40,6 +40,14 @@ export class DocumentResolver {
     );
   }
 
+  @Mutation(() => Boolean)
+  async deleteDocument(
+    @CurrentUser() user: User,
+    @Args('id', { type: () => ID }) id: string,
+  ): Promise<boolean> {
+    return this.documentService.deleteDocument(id, user.id);
+  }
+
   @Query(() => PaginatedDocument, { name: 'documentsByEntity' })
   async getDocumentsByEntity(
     @CurrentUser() user: User,
