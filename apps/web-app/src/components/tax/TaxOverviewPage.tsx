@@ -25,7 +25,7 @@ import {
 import { BackButton } from '../BackButton';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { SupportedTaxYear, supportedTaxYears } from '@hq/validation-schema';
-import { formatCurrency, formatPercentage } from '@hq/tools/client';
+import { formatCurrency, formatPercentage, getMarginalTaxRates } from '@hq/tools/client';
 import { TAX_GLOSSARY } from '@/lib/tax-glossary';
 import TaxFlowVisualization from './TaxFlowVisualization';
 import NewcomerWelcomeBanner from './NewcomerWelcomeBanner';
@@ -94,6 +94,12 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
   const netTaxOwed = Math.max(0, projection.totalTax - actualCreditsApplied);
   const isRefund = projection.totalTaxLiability < 0;
   const finalBalanceAmount = Math.abs(projection.totalTaxLiability);
+  const marginalRates = getMarginalTaxRates(
+    projection.taxableIncome,
+    entity.province,
+    selectedTaxYear
+  );
+  const formatRatePct = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
 
   const onBack = () => {
     router.push(`/entities/${entityId}`);
@@ -301,7 +307,11 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                     <TaxTooltip
                       term={TAX_GLOSSARY.effectiveTaxRate.term}
                       description={TAX_GLOSSARY.effectiveTaxRate.description}
-                      example={TAX_GLOSSARY.effectiveTaxRate.example}
+                      example={
+                        projection.taxableIncome > 0
+                          ? `Your average rate is ${formatPercentage(projection.effectiveTaxRate)}, even though your top dollar is taxed at ${formatRatePct(marginalRates.combinedRate)} (${formatRatePct(marginalRates.federalRate)} federal + ${formatRatePct(marginalRates.provincialRate)} ${entity.province}). Expand "Brackets" in Step 4a & 4b below to see each slice.`
+                          : TAX_GLOSSARY.effectiveTaxRate.example
+                      }
                       link={TAX_GLOSSARY.effectiveTaxRate.link}
                     >
                       Effective Rate
@@ -310,7 +320,11 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                   <p className="text-2xl font-bold text-neutral-900">
                     {formatPercentage(projection.effectiveTaxRate)}
                   </p>
-                  <p className="text-xs text-neutral-500 mt-2">Average tax rate</p>
+                  <p className="text-xs text-neutral-500 mt-2">
+                    {projection.taxableIncome > 0
+                      ? `Top bracket: ${formatRatePct(marginalRates.combinedRate)} (${formatRatePct(marginalRates.federalRate)} fed + ${formatRatePct(marginalRates.provincialRate)} ${entity.province})`
+                      : 'Average tax rate'}
+                  </p>
                 </div>
                 <div className="w-10 h-10 rounded-lg bg-primary-100 flex items-center justify-center">
                   <DollarSign className="w-5 h-5 text-primary-600" />
@@ -333,6 +347,7 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
             taxPaid={taxPaidTotal}
             taxLiability={projection.totalTaxLiability}
             provinceName={entity.province}
+            taxYear={selectedTaxYear}
             cppContributions={projection.cppContributions}
             cpp2Contributions={projection.cpp2Contributions}
             eiPremiums={projection.eiPremiums}

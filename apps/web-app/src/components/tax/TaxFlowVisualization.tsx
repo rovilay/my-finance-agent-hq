@@ -1,8 +1,23 @@
-import React from 'react';
-import { ArrowDown, TrendingUp, TrendingDown, Minus, DollarSign, CheckCircle } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowDown,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  DollarSign,
+  CheckCircle,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 import { Card, CardContent } from '@/components/ui';
 import { TaxTooltip } from '@/components/ui/TaxTooltip';
 import { TAX_GLOSSARY } from '@/lib/tax-glossary';
+import {
+  calculateFederalTaxBreakdown,
+  calculateProvincialTaxBreakdown,
+  type TaxBracketSlice,
+} from '@hq/tools/client';
+import type { SupportedTaxYear } from '@hq/validation-schema';
 
 interface TaxFlowVisualizationProps {
   totalIncome: number;
@@ -15,6 +30,7 @@ interface TaxFlowVisualizationProps {
   taxPaid: number;
   taxLiability: number;
   provinceName: string;
+  taxYear?: SupportedTaxYear;
   cppContributions?: number;
   cpp2Contributions?: number;
   eiPremiums?: number;
@@ -33,13 +49,26 @@ export const TaxFlowVisualization: React.FC<TaxFlowVisualizationProps> = ({
   taxPaid,
   taxLiability,
   provinceName,
+  taxYear = 2026,
   cppContributions = 0,
   cpp2Contributions = 0,
   eiPremiums = 0,
   payrollDeductions = 0,
   payrollCredits = 0,
 }) => {
+  const [showFederalBreakdown, setShowFederalBreakdown] = useState(false);
+  const [showProvincialBreakdown, setShowProvincialBreakdown] = useState(false);
   const hasPayrollContributions = cppContributions > 0 || cpp2Contributions > 0 || eiPremiums > 0;
+
+  const federalBreakdown = useMemo(
+    () => calculateFederalTaxBreakdown(taxableIncome, taxYear),
+    [taxableIncome, taxYear]
+  );
+
+  const provincialBreakdown = useMemo(
+    () => calculateProvincialTaxBreakdown(taxableIncome, provinceName, taxYear),
+    [taxableIncome, provinceName, taxYear]
+  );
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-CA', {
       style: 'currency',
@@ -48,6 +77,32 @@ export const TaxFlowVisualization: React.FC<TaxFlowVisualizationProps> = ({
       maximumFractionDigits: 0,
     }).format(amount);
   };
+
+  const formatRate = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
+
+  const formatRange = (slice: TaxBracketSlice) =>
+    slice.max === null
+      ? `Over ${formatCurrency(slice.min)}`
+      : `${formatCurrency(slice.min)} – ${formatCurrency(slice.max)}`;
+
+  const BracketBreakdownTable = ({ slices }: { slices: TaxBracketSlice[] }) => (
+    <div className="mt-3 pt-3 border-t border-neutral-200 space-y-1.5 text-xs">
+      {slices.map(slice => (
+        <div
+          key={`${slice.min}-${slice.rate}`}
+          className="flex items-center justify-between gap-2 text-neutral-700"
+        >
+          <span className="truncate">
+            {formatRange(slice)} <span className="font-semibold">({formatRate(slice.rate)})</span>
+          </span>
+          <span className="whitespace-nowrap font-medium">
+            {formatCurrency(slice.taxableAmount)} × {formatRate(slice.rate)} ={' '}
+            <span className="font-bold text-neutral-900">{formatCurrency(slice.tax)}</span>
+          </span>
+        </div>
+      ))}
+    </div>
+  );
 
   const FlowStep = ({
     icon: Icon,
@@ -142,17 +197,56 @@ export const TaxFlowVisualization: React.FC<TaxFlowVisualizationProps> = ({
 
           {/* Step 4: Taxes Calculated */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div className="p-4 rounded-lg border-2 border-error-300 bg-error-50">
-              <p className="text-xs font-medium text-error-700 mb-1">4a. Federal Tax (Canada)</p>
-              <p className="text-xl font-bold text-error-900">{formatCurrency(federalTax)}</p>
-              <p className="text-xs text-error-700 mt-2">Funds national programs</p>
+            <div className="p-4 rounded-lg border-2 border-neutral-200 bg-neutral-50">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-medium text-neutral-600 mb-1">
+                    4a. Federal Tax (Canada)
+                  </p>
+                  <p className="text-xl font-bold text-neutral-900">{formatCurrency(federalTax)}</p>
+                  <p className="text-xs text-neutral-500 mt-1">Funds national programs</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowFederalBreakdown(prev => !prev)}
+                  className="inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100 transition-colors shrink-0"
+                >
+                  {showFederalBreakdown ? 'Hide' : 'Brackets'}
+                  {showFederalBreakdown ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+              {showFederalBreakdown && <BracketBreakdownTable slices={federalBreakdown} />}
             </div>
-            <div className="p-4 rounded-lg border-2 border-error-300 bg-error-50">
-              <p className="text-xs font-medium text-error-700 mb-1">
-                4b. Provincial Tax ({provinceName})
-              </p>
-              <p className="text-xl font-bold text-error-900">{formatCurrency(provincialTax)}</p>
-              <p className="text-xs text-error-700 mt-2">Funds local services</p>
+
+            <div className="p-4 rounded-lg border-2 border-neutral-200 bg-neutral-50">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-medium text-neutral-600 mb-1">
+                    4b. Provincial Tax ({provinceName})
+                  </p>
+                  <p className="text-xl font-bold text-neutral-900">
+                    {formatCurrency(provincialTax)}
+                  </p>
+                  <p className="text-xs text-neutral-500 mt-1">Funds local services</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowProvincialBreakdown(prev => !prev)}
+                  className="inline-flex items-center gap-1 rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100 transition-colors shrink-0"
+                >
+                  {showProvincialBreakdown ? 'Hide' : 'Brackets'}
+                  {showProvincialBreakdown ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+              {showProvincialBreakdown && <BracketBreakdownTable slices={provincialBreakdown} />}
             </div>
           </div>
 

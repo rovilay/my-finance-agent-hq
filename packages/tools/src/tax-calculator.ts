@@ -6,6 +6,7 @@ import {
   DEFAULT_PROVINCE,
   FEDERAL_TAX_BRACKETS,
   FEDERAL_BPA,
+  type TaxBracket,
 } from './province-config';
 // All bracket data lives in province-config.ts — see FEDERAL_TAX_BRACKETS and each ProvinceConfig.
 
@@ -78,6 +79,85 @@ const applyBrackets = (income: number, brackets: { threshold: number; rate: numb
     }
   }
   return tax;
+};
+
+export interface TaxBracketSlice {
+  min: number;
+  max: number | null;
+  rate: number;
+  taxableAmount: number;
+  tax: number;
+}
+
+export const calculateTaxBracketBreakdown = (
+  income: number,
+  brackets: TaxBracket[]
+): TaxBracketSlice[] => {
+  const safeIncome = Math.max(0, income);
+  const ascending = [...brackets].sort((a, b) => a.threshold - b.threshold);
+  const slices: TaxBracketSlice[] = [];
+
+  for (let i = 0; i < ascending.length; i += 1) {
+    const current = ascending[i];
+    const next = ascending[i + 1];
+    const min = current.threshold;
+    const max = next ? next.threshold : null;
+
+    if (safeIncome <= min && i > 0) {
+      break;
+    }
+
+    const upperBound = max === null ? safeIncome : Math.min(safeIncome, max);
+    const taxableAmount = Math.max(0, upperBound - min);
+    const tax = taxableAmount * current.rate;
+
+    if (taxableAmount > 0 || (safeIncome === 0 && i === 0)) {
+      slices.push({
+        min,
+        max,
+        rate: current.rate,
+        taxableAmount: Number(taxableAmount.toFixed(2)),
+        tax: Number(tax.toFixed(2)),
+      });
+    }
+  }
+
+  return slices;
+};
+
+export const calculateFederalTaxBreakdown = (
+  income: number,
+  taxYear: SupportedTaxYear = 2026
+): TaxBracketSlice[] => {
+  return calculateTaxBracketBreakdown(income, FEDERAL_TAX_BRACKETS[taxYear]);
+};
+
+export const calculateProvincialTaxBreakdown = (
+  income: number,
+  province: string = DEFAULT_PROVINCE,
+  taxYear: SupportedTaxYear = 2026
+): TaxBracketSlice[] => {
+  return calculateTaxBracketBreakdown(
+    income,
+    getProvinceConfig(province).provincialBrackets[taxYear]
+  );
+};
+
+export const getMarginalTaxRates = (
+  income: number,
+  province: string = DEFAULT_PROVINCE,
+  taxYear: SupportedTaxYear = 2026
+): { federalRate: number; provincialRate: number; combinedRate: number } => {
+  const fedSlices = calculateFederalTaxBreakdown(income, taxYear);
+  const provSlices = calculateProvincialTaxBreakdown(income, province, taxYear);
+  const federalRate = fedSlices[fedSlices.length - 1]?.rate ?? 0;
+  const provincialRate = provSlices[provSlices.length - 1]?.rate ?? 0;
+
+  return {
+    federalRate,
+    provincialRate,
+    combinedRate: Number((federalRate + provincialRate).toFixed(4)),
+  };
 };
 
 export const calculateCanadaFederalTax = (
