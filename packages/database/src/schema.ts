@@ -22,7 +22,14 @@ export const financialTypeEnum = pgEnum('financial_type', [
   'tax_paid', // Withholdings (already paid to govt)
 ]);
 
-export const taxSlipTypeEnum = pgEnum('tax_slip_type', ['T4', 'T5', 'T4A', 'T2202']);
+export const taxSlipTypeEnum = pgEnum('tax_slip_type', [
+  'T4',
+  'T5',
+  'T4A',
+  'T2202',
+  'RRSP',
+  'T4FHSA',
+]);
 
 // 1. Enums for the State Machine & Privacy
 export const documentStatusEnum = pgEnum('document_status', [

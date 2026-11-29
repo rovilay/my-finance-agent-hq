@@ -316,8 +316,10 @@ type TaxProjection {
 }
 
 enum TaxSlipType {
+  RRSP
   T4
   T4A
+  T4FHSA
   T5
   T2202
 }

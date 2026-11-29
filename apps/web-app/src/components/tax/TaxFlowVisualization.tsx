@@ -177,38 +177,48 @@ export const TaxFlowVisualization: React.FC<TaxFlowVisualizationProps> = ({
             }
           />
 
+          <div className="text-center py-2">
+            <span className="text-sm font-medium text-neutral-700 px-3 py-1 bg-neutral-100 rounded">
+              Net tax you should pay: {formatCurrency(Math.max(0, totalTax - credits))}
+            </span>
+          </div>
+
           <Arrow label="Subtract" />
 
           {/* Step 6: Already Paid */}
           <FlowStep
             icon={Minus}
-            label="6. Tax Already Paid"
+            label="6. Tax Already Paid (from T4 / Slips)"
             amount={taxPaid}
             color="border-blue-500"
-            description="Your employer sent this to CRA throughout the year from your paycheques."
+            description="Income tax your employer already withheld from your paycheques (T4 Box 22) and sent to CRA."
           />
 
           <Arrow label="Final Result" />
 
           {/* Step 7: Final Liability */}
           <div
-            className={`p-5 rounded-lg border-3 ${taxLiability > 0 ? 'border-error-500 bg-error-50' : 'border-success-500 bg-success-50'}`}
+            className={`p-5 rounded-lg border-2 ${
+              taxLiability > 0 ? 'border-red-400 bg-red-50' : 'border-emerald-400 bg-emerald-50'
+            }`}
           >
             <div className="text-center">
               <p className="text-sm font-medium text-neutral-700 mb-2">
                 7. Final Amount {taxLiability > 0 ? 'You Owe' : 'You Get Back'}
               </p>
               <p
-                className={`text-4xl font-bold ${taxLiability > 0 ? 'text-error-900' : 'text-success-900'}`}
+                className={`text-4xl font-bold ${
+                  taxLiability > 0 ? 'text-red-700' : 'text-emerald-700'
+                }`}
               >
                 {formatCurrency(Math.abs(taxLiability))}
               </p>
               {taxLiability > 0 ? (
-                <p className="text-sm text-error-700 mt-3">
+                <p className="text-sm text-red-700 mt-3">
                   💡 Pay by April 30 to avoid interest charges
                 </p>
               ) : (
-                <p className="text-sm text-success-700 mt-3">
+                <p className="text-sm text-emerald-700 mt-3">
                   🎉 You'll receive this refund from CRA!
                 </p>
               )}

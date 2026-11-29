@@ -73,6 +73,7 @@ export const CATEGORIES_BY_TYPE = {
   ],
   deduction: [
     'RRSP Contributions',
+    'FHSA Contributions',
     'Medical Expenses',
     'Charitable Donations',
     'Professional Fees',

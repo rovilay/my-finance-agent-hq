@@ -22,6 +22,8 @@ export enum TaxSlipType {
   T5 = 'T5',
   T4A = 'T4A',
   T2202 = 'T2202',
+  RRSP = 'RRSP',
+  T4FHSA = 'T4FHSA',
 }
 
 registerEnumType(TaxSlipType, { name: 'TaxSlipType' });

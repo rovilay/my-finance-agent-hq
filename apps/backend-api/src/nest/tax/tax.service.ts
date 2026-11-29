@@ -108,9 +108,10 @@ export class TaxService {
       const bpaCredit = calculateBasicPersonalAmountCredit(year, province);
       const totalCredits = bpaCredit + payrollImpact.totalPayrollCredits;
 
-      const totalTaxLiability = Math.max(
-        0,
-        totalTax - totalCredits - incomeTaxPaid,
+      // Non-refundable credits reduce tax down to $0; prepayments can create a refund (negative)
+      const netTaxAfterCredits = Math.max(0, totalTax - totalCredits);
+      const totalTaxLiability = Number(
+        (netTaxAfterCredits - incomeTaxPaid).toFixed(2),
       );
 
       const result: TaxProjection = {

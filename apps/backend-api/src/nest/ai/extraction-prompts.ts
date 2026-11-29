@@ -274,9 +274,76 @@ ${SHARED_RULES}
     'Extract all tuition certificate fields from this T2202 into JSON format.',
 } as const;
 
+// ─── RRSP ─────────────────────────────────────────────────────────────────────
+
+/**
+ * RRSP — Contribution Receipt
+ */
+export const RRSP_EXTRACTION = {
+  systemInstruction: `
+You are an expert Canadian tax document extractor.
+You are reading an RRSP Contribution Receipt issued by a Canadian financial institution.
+
+Return a single JSON object with these exact keys (use null for any field not present):
+  documentType            → always "RRSP"
+  taxYear                 → 4-digit integer (the tax year the contribution applies to)
+  issuerName              → Financial institution or issuer name (string)
+  sin                     → Social Insurance Number (string, format "XXX-XXX-XXX" or null)
+
+  marchToDecContributions  → Contributions made March 2 to December 31 of the tax year
+  first60DaysContributions → Contributions made in the first 60 days of the following year
+  totalContributions       → Total RRSP contribution amount shown on the receipt
+
+  otherBoxes → array of { box: string, amount: number | null }
+
+${SHARED_RULES}
+`.trim(),
+
+  userPrompt: 'Extract all RRSP contribution receipt fields into JSON format.',
+} as const;
+
+// ─── T4FHSA ───────────────────────────────────────────────────────────────────
+
+/**
+ * T4FHSA — First Home Savings Account Statement
+ */
+export const T4FHSA_EXTRACTION = {
+  systemInstruction: `
+You are an expert Canadian tax document extractor.
+You are reading a T4FHSA — First Home Savings Account Statement.
+
+Return a single JSON object with these exact keys (use null for any field not present):
+  documentType          → always "T4FHSA"
+  taxYear               → 4-digit integer
+  issuerName            → Financial institution or issuer name (string)
+  sin                   → Social Insurance Number (string, format "XXX-XXX-XXX" or null)
+
+  fhsaContributions     → Box 18 (Total FHSA contributions)
+  qualifyingWithdrawals → Box 20 (Qualifying withdrawals — tax-free for first home)
+  taxableWithdrawals    → Box 22 (Taxable amounts / non-qualifying withdrawals)
+  incomeTaxDeducted     → Box 30 (Income tax deducted)
+
+  otherBoxes → array of { box: string, amount: number | null }
+
+${SHARED_RULES}
+`.trim(),
+
+  userPrompt:
+    'Extract all FHSA fields from this T4FHSA statement into JSON format.',
+} as const;
+
 // ─── Lookup helpers ───────────────────────────────────────────────────────────
 
-export type SlipType = 'T3' | 'T4' | 'T4A' | 'T4E' | 'T5' | 'T2202' | 'UNKNOWN';
+export type SlipType =
+  | 'T3'
+  | 'T4'
+  | 'T4A'
+  | 'T4E'
+  | 'T5'
+  | 'T2202'
+  | 'RRSP'
+  | 'T4FHSA'
+  | 'UNKNOWN';
 
 export interface ExtractionConfig {
   systemInstruction: string;
@@ -323,6 +390,18 @@ const SLIP_CONFIGS: Record<Exclude<SlipType, 'UNKNOWN'>, ExtractionConfig> = {
     promptVersion: 't2202-v1',
     schemaVersion: 't2202-v1',
   },
+  RRSP: {
+    ...RRSP_EXTRACTION,
+    schemaType: 'RRSP',
+    promptVersion: 'rrsp-v1',
+    schemaVersion: 'rrsp-v1',
+  },
+  T4FHSA: {
+    ...T4FHSA_EXTRACTION,
+    schemaType: 'T4FHSA',
+    promptVersion: 't4fhsa-v1',
+    schemaVersion: 't4fhsa-v1',
+  },
 };
 
 /**
@@ -333,7 +412,7 @@ export const DOCUMENT_TYPE_DETECTION = {
   systemInstruction: `
 You are a Canadian tax document classifier.
 Look at the document and return ONLY a JSON object: { "documentType": "<CRA code>" }
-Valid codes: T4, T3, T4A, T4E, T4A(P), T5, T5008, T2202, T2200, NR4, UNKNOWN
+Valid codes: T4, T3, T4A, T4E, T4A(P), T5, T5008, T2202, T2200, T4FHSA, RRSP, NR4, UNKNOWN
 Do not extract any other fields. Do not include any text outside the JSON.
   `.trim(),
   userPrompt:

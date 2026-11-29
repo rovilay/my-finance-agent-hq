@@ -5,11 +5,13 @@ import {
   t5SlipFormSchema,
   t4aSlipFormSchema,
   t2202SlipFormSchema,
+  rrspSlipFormSchema,
+  t4fhsaSlipFormSchema,
 } from '@hq/validation-schema';
 import { format } from 'date-fns';
 import type { ZodTypeAny } from 'zod';
 
-export type SupportedSlipTemplateId = 'T4' | 'T5' | 'T4A' | 'T2202';
+export type SupportedSlipTemplateId = 'T4' | 'T5' | 'T4A' | 'T2202' | 'RRSP' | 'T4FHSA';
 
 export interface SlipFieldTooltip {
   term: string;
@@ -593,6 +595,166 @@ export const SLIP_TEMPLATES: Record<SupportedSlipTemplateId, SlipTemplateConfig>
       },
     ],
   },
+
+  RRSP: {
+    id: 'RRSP',
+    gqlType: TaxSlipType.Rrsp,
+    title: 'RRSP Contribution Receipt',
+    shortLabel: 'RRSP',
+    description:
+      'Registered Retirement Savings Plan contributions that directly reduce your taxable income.',
+    issuerLabel: 'Financial institution / issuer',
+    issuerPlaceholder: 'e.g. Wealthsimple, Questrade, TD, Sun Life',
+    issuerExtractionKey: 'issuerName',
+    issuerSchemaKey: 'issuerName',
+    schema: rrspSlipFormSchema,
+    sections: [
+      {
+        title: 'RRSP Contributions',
+        description:
+          'Enter contributions from your RRSP receipt(s). Note: newcomers only earn RRSP room starting the year after their first Canadian tax return.',
+        fields: [
+          {
+            key: 'marchToDecContributions',
+            label: 'March–December contributions',
+            extractionKey: 'marchToDecContributions',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'RRSP Contributions (March–December)',
+              description:
+                'Total money you contributed to your RRSP between March 2 and December 31 of the tax year. 100% of your eligible RRSP contribution is deducted from your taxable income, saving you tax at your highest bracket.',
+              example:
+                'If you contributed $8,000 through your workplace RRSP or bank during the year, enter 8000 here.',
+              link: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/rrsps-related-plans/registered-retirement-savings-plan-rrsp.html',
+            },
+            entryMapping: {
+              label: 'RRSP Contributions (March–Dec)',
+              type: FinancialType.Deduction,
+              category: 'RRSP Contributions',
+            },
+          },
+          {
+            key: 'first60DaysContributions',
+            label: 'First 60 days contributions (Jan–Feb)',
+            extractionKey: 'first60DaysContributions',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'First 60 Days RRSP Contributions',
+              description:
+                'Contributions made in January or February of the following year (the first 60 days). CRA lets you deduct these on the previous year’s tax return — banks issue a separate receipt for them.',
+              example:
+                'If you contributed $2,000 in February 2027 to count toward your 2026 taxes, enter 2000 here. Leave blank if none.',
+            },
+            entryMapping: {
+              label: 'RRSP Contributions (First 60 Days)',
+              type: FinancialType.Deduction,
+              category: 'RRSP Contributions',
+            },
+          },
+        ],
+      },
+    ],
+  },
+
+  T4FHSA: {
+    id: 'T4FHSA',
+    gqlType: TaxSlipType.T4Fhsa,
+    title: 'FHSA — First Home Savings Account Statement (T4FHSA)',
+    shortLabel: 'FHSA (T4FHSA)',
+    description:
+      'Tax-deductible savings for your first home in Canada (up to $8,000/year, available from Year 1).',
+    issuerLabel: 'Financial institution / issuer',
+    issuerPlaceholder: 'e.g. Wealthsimple, Questrade, RBC, EQ Bank',
+    issuerExtractionKey: 'issuerName',
+    issuerSchemaKey: 'issuerName',
+    schema: t4fhsaSlipFormSchema,
+    sections: [
+      {
+        title: 'Contributions',
+        description:
+          'Your bank reports FHSA activity on the official CRA T4FHSA slip. Contributions lower your taxable income.',
+        fields: [
+          {
+            key: 'fhsaContributions',
+            label: 'FHSA contributions (Box 18)',
+            extractionKey: 'fhsaContributions',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'FHSA Contributions (T4FHSA Box 18)',
+              description:
+                'Total money you contributed to your First Home Savings Account during the year (up to $8,000/year, $40,000 lifetime). Unlike RRSP, newcomers get the full $8,000 room in their very first year in Canada once they open the account — and 100% is tax-deductible.',
+              example:
+                'If Box 18 on your T4FHSA shows $8,000, enter 8000 here to reduce your taxable income by $8,000.',
+              link: 'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/first-home-savings-account.html',
+            },
+            entryMapping: {
+              label: 'FHSA Contributions (T4FHSA Box 18)',
+              type: FinancialType.Deduction,
+              category: 'FHSA Contributions',
+            },
+          },
+          {
+            key: 'qualifyingWithdrawals',
+            label: 'Qualifying home withdrawals (Box 20)',
+            extractionKey: 'qualifyingWithdrawals',
+            inputType: 'money',
+            placeholder: '0.00',
+            helperText: 'Tax-free withdrawal used to buy your first home (informational).',
+            tooltip: {
+              term: 'Qualifying Withdrawals (T4FHSA Box 20)',
+              description:
+                'Money withdrawn tax-free from your FHSA to buy or build your first qualifying home in Canada. This is NOT taxed and does not create an income entry.',
+              example: 'Leave blank if you did not buy a home this year.',
+            },
+          },
+        ],
+      },
+      {
+        title: 'Taxable Withdrawals & Tax Withheld (if any)',
+        fields: [
+          {
+            key: 'taxableWithdrawals',
+            label: 'Taxable withdrawals (Box 22)',
+            extractionKey: 'taxableWithdrawals',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Taxable FHSA Withdrawals (T4FHSA Box 22)',
+              description:
+                'Money withdrawn from your FHSA for something OTHER than buying a qualifying first home. Non-qualifying withdrawals are added to your taxable income.',
+              example: 'Leave blank if you only contributed and did not withdraw.',
+            },
+            entryMapping: {
+              label: 'FHSA Taxable Withdrawals (T4FHSA Box 22)',
+              type: FinancialType.Income,
+              category: 'Other Income',
+            },
+          },
+          {
+            key: 'incomeTaxDeducted',
+            label: 'Income tax deducted (Box 30)',
+            extractionKey: 'incomeTaxDeducted',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Income Tax Deducted (T4FHSA Box 30)',
+              description:
+                'Income tax your bank withheld if you made a taxable (non-qualifying) withdrawal from your FHSA.',
+              example: 'Leave blank if Box 30 is empty on your slip.',
+            },
+            entryMapping: {
+              label: 'Income Tax Deducted (T4FHSA Box 30)',
+              type: FinancialType.TaxPaid,
+              category: 'Federal Tax Withheld',
+            },
+          },
+        ],
+      },
+    ],
+  },
 };
 
 export const SLIP_TEMPLATE_LIST: SlipTemplateConfig[] = [
@@ -600,6 +762,8 @@ export const SLIP_TEMPLATE_LIST: SlipTemplateConfig[] = [
   SLIP_TEMPLATES.T5,
   SLIP_TEMPLATES.T4A,
   SLIP_TEMPLATES.T2202,
+  SLIP_TEMPLATES.RRSP,
+  SLIP_TEMPLATES.T4FHSA,
 ];
 
 export const toNumeric = (value?: string): number => {

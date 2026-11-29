@@ -102,4 +102,47 @@ describe('TaxService', () => {
     expect(projection.payrollCredits).toBeCloseTo(888.93, 1);
     expect(projection.creditsApplied).toBeGreaterThan(3061);
   });
+
+  it('returns a negative totalTaxLiability (refund) when income tax paid exceeds net tax', async () => {
+    const entries = [
+      {
+        id: '1',
+        entityId: 'entity-1',
+        type: FinancialType.income,
+        category: 'Employment Income',
+        amount: 60000,
+        currency: 'CAD',
+        date: new Date('2026-01-01'),
+        taxYear: '2026',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      {
+        id: '2',
+        entityId: 'entity-1',
+        type: FinancialType.taxPaid,
+        category: 'Federal Tax Withheld',
+        amount: 15000,
+        currency: 'CAD',
+        date: new Date('2026-01-01'),
+        taxYear: '2026',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    ];
+
+    const service = new TaxService(
+      { findByEntity: jest.fn().mockResolvedValue(entries) } as any,
+      { findProvinceByEntityId: jest.fn().mockResolvedValue('Ontario') } as any,
+    );
+
+    const projection = await service.calculateProjection('entity-1', '2026');
+    const expectedNetTax = Math.max(
+      0,
+      projection.totalTax - projection.creditsApplied,
+    );
+
+    expect(projection.totalTaxLiability).toBeLessThan(0);
+    expect(projection.totalTaxLiability).toBeCloseTo(expectedNetTax - 15000, 2);
+  });
 });

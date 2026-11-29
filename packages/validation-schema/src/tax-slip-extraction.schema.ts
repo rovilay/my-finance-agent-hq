@@ -132,6 +132,33 @@ export const t2202ExtractionSchema = z
   })
   .passthrough();
 
+export const rrspExtractionSchema = z
+  .object({
+    documentType: z.literal('RRSP'),
+    taxYear: nullableTaxYear,
+    issuerName: nullableString,
+    sin: nullableString,
+    marchToDecContributions: nullableNumber,
+    first60DaysContributions: nullableNumber,
+    totalContributions: nullableNumber,
+    otherBoxes: otherBoxesSchema.optional().default([]),
+  })
+  .passthrough();
+
+export const t4fhsaExtractionSchema = z
+  .object({
+    documentType: z.literal('T4FHSA'),
+    taxYear: nullableTaxYear,
+    issuerName: nullableString,
+    sin: nullableString,
+    fhsaContributions: nullableNumber,
+    qualifyingWithdrawals: nullableNumber,
+    taxableWithdrawals: nullableNumber,
+    incomeTaxDeducted: nullableNumber,
+    otherBoxes: otherBoxesSchema.optional().default([]),
+  })
+  .passthrough();
+
 export const unknownSlipExtractionSchema = z
   .object({
     documentType: z.string(),
@@ -146,6 +173,8 @@ export const taxSlipExtractionSchemas = {
   T4E: t4eExtractionSchema,
   T5: t5ExtractionSchema,
   T2202: t2202ExtractionSchema,
+  RRSP: rrspExtractionSchema,
+  T4FHSA: t4fhsaExtractionSchema,
   UNKNOWN: unknownSlipExtractionSchema,
 } as const;
 

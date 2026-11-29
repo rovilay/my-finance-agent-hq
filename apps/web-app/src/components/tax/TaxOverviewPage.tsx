@@ -91,6 +91,9 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
 
   // Total credits applied is calculated by the backend
   const actualCreditsApplied = projection.creditsApplied;
+  const netTaxOwed = Math.max(0, projection.totalTax - actualCreditsApplied);
+  const isRefund = projection.totalTaxLiability < 0;
+  const finalBalanceAmount = Math.abs(projection.totalTaxLiability);
 
   const onBack = () => {
     router.push(`/entities/${entityId}`);
@@ -188,8 +191,8 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
 
         {/* Key Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {/* Total Tax Liability */}
-          <Card className="border-l-4 border-l-error-500">
+          {/* Total Tax Liability / Refund */}
+          <Card className={`border-l-4 ${isRefund ? 'border-l-emerald-500' : 'border-l-red-500'}`}>
             <CardContent className="py-6">
               <div className="flex items-start justify-between">
                 <div>
@@ -200,14 +203,16 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                       example={TAX_GLOSSARY.taxLiability.example}
                       link={TAX_GLOSSARY.taxLiability.link}
                     >
-                      Tax Liability
+                      {isRefund ? 'Estimated Refund' : 'Tax Liability'}
                     </TaxTooltip>
                   </p>
-                  <p className="text-2xl font-bold text-neutral-900">
-                    {formatCurrency(projection.totalTaxLiability)}
+                  <p
+                    className={`text-2xl font-bold ${isRefund ? 'text-emerald-700' : 'text-red-700'}`}
+                  >
+                    {formatCurrency(finalBalanceAmount)}
                   </p>
                   <p className="text-xs text-neutral-500 mt-2">
-                    Amount owed to{' '}
+                    {isRefund ? 'Expected back from ' : 'Amount owed to '}
                     <TaxTooltip
                       term={TAX_GLOSSARY.cra.term}
                       description={TAX_GLOSSARY.cra.description}
@@ -218,8 +223,14 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                     </TaxTooltip>
                   </p>
                 </div>
-                <div className="w-10 h-10 rounded-lg bg-error-100 flex items-center justify-center">
-                  <Calculator className="w-5 h-5 text-error-600" />
+                <div
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                    isRefund ? 'bg-emerald-100' : 'bg-red-100'
+                  }`}
+                >
+                  <Calculator
+                    className={`w-5 h-5 ${isRefund ? 'text-emerald-600' : 'text-red-600'}`}
+                  />
                 </div>
               </div>
             </CardContent>
@@ -458,6 +469,13 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                   )}
                 </div>
 
+                <div className="flex items-center justify-between py-3 border-b border-neutral-200 bg-neutral-50 px-3 rounded-lg">
+                  <span className="text-sm font-medium text-neutral-700">
+                    Net Tax (What you should pay)
+                  </span>
+                  <span className="font-bold text-neutral-900">{formatCurrency(netTaxOwed)}</span>
+                </div>
+
                 <div className="flex items-center justify-between py-3 border-b border-neutral-200">
                   <span className="text-sm text-neutral-600">
                     <TaxTooltip
@@ -466,7 +484,7 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                       example={TAX_GLOSSARY.taxPaid.example}
                       link={TAX_GLOSSARY.taxPaid.link}
                     >
-                      Tax Already Paid
+                      Tax Already Paid (T4 / Slips)
                     </TaxTooltip>
                   </span>
                   <span className="font-semibold text-success-600">
@@ -542,10 +560,24 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between py-4 bg-primary-50 px-4 rounded-lg mt-2">
-                  <span className="text-base font-bold text-primary-900">Final Tax Liability</span>
-                  <span className="text-xl font-bold text-primary-900">
-                    {formatCurrency(projection.totalTaxLiability)}
+                <div
+                  className={`flex items-center justify-between py-4 px-4 rounded-lg mt-2 border ${
+                    isRefund ? 'bg-emerald-50 border-emerald-200' : 'bg-red-50 border-red-200'
+                  }`}
+                >
+                  <span
+                    className={`text-base font-bold ${
+                      isRefund ? 'text-emerald-900' : 'text-red-900'
+                    }`}
+                  >
+                    {isRefund ? 'Estimated Refund' : 'Final Tax Liability'}
+                  </span>
+                  <span
+                    className={`text-xl font-bold ${
+                      isRefund ? 'text-emerald-700' : 'text-red-700'
+                    }`}
+                  >
+                    {formatCurrency(finalBalanceAmount)}
                   </span>
                 </div>
               </div>
@@ -615,7 +647,12 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                     </Badge>
                   </div>
                   <p className="text-2xl font-bold text-primary-900">
-                    {formatCurrency(creditsTotal)}
+                    {formatCurrency(actualCreditsApplied)}
+                  </p>
+                  <p className="text-xs text-primary-700 mt-1">
+                    Includes automatic BPA
+                    {projection.payrollCredits > 0 ? ' & CPP/EI credits' : ' credit'}
+                    {creditsTotal > 0 ? ` + ${formatCurrency(creditsTotal)} claimed` : ''}
                   </p>
                 </div>
 

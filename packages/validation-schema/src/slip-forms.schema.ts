@@ -89,3 +89,35 @@ export const t2202SlipFormSchema = z.object({
 });
 
 export type T2202SlipFormInput = z.infer<typeof t2202SlipFormSchema>;
+
+export const rrspSlipFormSchema = z
+  .object({
+    issuerName: issuerNameSchema('Financial institution / issuer'),
+    taxYear: taxYearSchema,
+    slipDate: z.coerce.date(),
+    marchToDecContributions: optionalMoneySchema,
+    first60DaysContributions: optionalMoneySchema,
+  })
+  .refine(data => data.marchToDecContributions > 0 || data.first60DaysContributions > 0, {
+    message: 'Enter at least one RRSP contribution amount greater than 0',
+    path: ['marchToDecContributions'],
+  });
+
+export type RrspSlipFormInput = z.infer<typeof rrspSlipFormSchema>;
+
+export const t4fhsaSlipFormSchema = z
+  .object({
+    issuerName: issuerNameSchema('Financial institution / issuer'),
+    taxYear: taxYearSchema,
+    slipDate: z.coerce.date(),
+    fhsaContributions: optionalMoneySchema,
+    qualifyingWithdrawals: optionalMoneySchema,
+    taxableWithdrawals: optionalMoneySchema,
+    incomeTaxDeducted: optionalMoneySchema,
+  })
+  .refine(data => data.fhsaContributions > 0 || data.taxableWithdrawals > 0, {
+    message: 'Enter an FHSA contribution (Box 18) or taxable withdrawal (Box 22) greater than 0',
+    path: ['fhsaContributions'],
+  });
+
+export type T4fhsaSlipFormInput = z.infer<typeof t4fhsaSlipFormSchema>;
