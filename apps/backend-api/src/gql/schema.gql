@@ -101,6 +101,18 @@ type FinancialEntrySlip {
   type: TaxSlipType!
 }
 
+enum FinancialEntrySortField {
+  amount
+  category
+  createdAt
+  date
+}
+
+input FinancialEntrySortInput {
+  direction: SortDirection! = desc
+  field: FinancialEntrySortField! = createdAt
+}
+
 type FinancialSlip {
   createdAt: DateTime!
   employerName: String!
@@ -201,6 +213,7 @@ type Query {
   financialEntries(
     entityId: ID!
     pagination: PaginationInput
+    sort: FinancialEntrySortInput
     taxYear: String
   ): PaginatedFinancialEntry!
   financialEntry(id: ID!): FinancialEntry!
@@ -226,6 +239,11 @@ input SaveOnboardingInput {
   incomeSources: [String!]!
 }
 
+enum SortDirection {
+  asc
+  desc
+}
+
 type TaxProjection {
   """
   Total CPP2 (Box 16A) contributions paid
@@ -236,16 +254,6 @@ type TaxProjection {
   Total CPP (Box 16) contributions paid
   """
   cppContributions: Float!
-
-  """
-  Total CPP (Box 16) contributions paid
-  """
-  cppContributions: Float!
-
-  """
-  Total CPP2 (Box 16A) contributions paid
-  """
-  cpp2Contributions: Float!
 
   """
   Total credits applied (includes automatic BPA and user-entered credits)
@@ -267,11 +275,6 @@ type TaxProjection {
   Total EI (Box 18) premiums paid
   """
   eiPremiums: Float!
-
-  """
-  Total EI (Box 18) premiums paid
-  """
-  eiPremiums: Float!
   entityId: ID!
   federalTax: Float!
 
@@ -279,16 +282,6 @@ type TaxProjection {
   Total income from all income entries
   """
   incomeTotal: Float!
-
-  """
-  Total non-refundable tax credits from Base CPP and EI premiums
-  """
-  payrollCredits: Float!
-
-  """
-  Total payroll deductions applied to taxable income (Enhanced CPP + CPP2)
-  """
-  payrollDeductions: Float!
 
   """
   Total non-refundable tax credits from Base CPP and EI premiums

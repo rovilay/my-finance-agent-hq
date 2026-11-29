@@ -12,101 +12,54 @@ import {
   Input,
 } from '@/components/ui';
 import { BackButton } from '../BackButton';
+import { TaxTooltip } from '@/components/ui/TaxTooltip';
 import { AlertCircle, FileText, Loader2, Save, Sparkles, Upload } from 'lucide-react';
 import {
   DocumentStatus,
-  FinancialType,
   RetentionPolicy,
-  TaxSlipType,
   useCreateFinancialSlipMutation,
   useGetDocumentLazyQuery,
   usePurgeDocumentAfterPrefillMutation,
 } from '@/lib/graphql';
-import { supportedTaxYears, t4SlipFormSchema } from '@hq/validation-schema';
-import { format } from 'date-fns';
+import { supportedTaxYears } from '@hq/validation-schema';
 import { uploadDocumentToApi } from '@/lib/utils';
+import { TYPE_CONFIG } from './constants';
+import {
+  SLIP_TEMPLATES,
+  SLIP_TEMPLATE_LIST,
+  SupportedSlipTemplateId,
+  SlipFormState,
+  buildGeneratedEntriesPreview,
+  createDefaultSlipFormState,
+  extractSlipPrefillPatch,
+  parseIntegerInput,
+  parseMoneyInput,
+  validateSlipForm,
+} from './slip-templates';
 
 interface CreateSlipEntryPageProps {
   entityId: string;
   onBack: () => void;
 }
 
-interface T4FormState {
-  employerName: string;
-  taxYear: string;
-  slipDate: string;
-  employmentIncome: string;
-  incomeTaxDeducted: string;
-  cppContributions: string;
-  cpp2Contributions: string;
-  eiPremiums: string;
-  rppContributions: string;
-  unionDues: string;
-}
-
-type T4FormKey = keyof T4FormState;
-
-const SLIP_TYPES = [
-  { id: 'T4', label: 'T4 Statement of Remuneration Paid', enabled: true },
-  { id: 'T5', label: 'T5 Statement of Investment Income', enabled: false },
-  { id: 'T4A', label: 'T4A Statement of Pension, Retirement, Annuity', enabled: false },
-  { id: 'T2202', label: 'T2202 Tuition and Enrolment Certificate', enabled: false },
-] as const;
-
-const defaultFormState = (): T4FormState => ({
-  employerName: '',
-  taxYear: new Date().getFullYear().toString(),
-  slipDate: format(new Date(), 'yyyy-MM-dd'),
-  employmentIncome: '',
-  incomeTaxDeducted: '',
-  cppContributions: '',
-  cpp2Contributions: '',
-  eiPremiums: '',
-  rppContributions: '',
-  unionDues: '',
-});
-
-const toNumeric = (value: string) => {
-  if (!value.trim()) return 0;
-  return Number(value);
-};
-
-const parseMoneyInput = (value: string) => {
-  if (!value.trim()) return '';
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? Math.abs(numeric).toString() : '';
-};
-
-const toPrefillString = (value: unknown): string => {
-  if (typeof value === 'number') return value.toString();
-  if (typeof value === 'string') {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? Math.abs(parsed).toString() : '';
-  }
-  return '';
-};
-
-const toTaxYearString = (value: unknown): string => {
-  if (typeof value === 'number' && Number.isFinite(value)) return value.toString();
-  if (typeof value === 'string' && /^\d{4}$/.test(value.trim())) return value.trim();
-  return '';
-};
-
-const isLikelyNonT4FileName = (fileName: string) =>
+const isLikelyNonSlipFileName = (fileName: string) =>
   /(pay\s*slip|payslip|paystub|pay\s*stub|payroll)/i.test(fileName);
 
-const getPrefillFailureMessage = (failureReason?: string | null) => {
+const getPrefillFailureMessage = (
+  slipId: SupportedSlipTemplateId,
+  failureReason?: string | null
+) => {
   switch (failureReason) {
     case 'unsupported_type':
-      return 'This file is not a supported tax slip for T4 prefill. Please upload a T4 slip.';
+      return `This file is not a supported tax slip for ${slipId} prefill. Please upload a ${slipId} slip.`;
     case 'quality_too_poor':
-      return 'This file is too blurry or low quality for extraction. Please upload a clearer T4 copy.';
+      return `This file is too blurry or low quality for extraction. Please upload a clearer ${slipId} copy.`;
     case 'incomplete_document':
-      return 'This document appears incomplete. Please upload the complete T4 slip.';
+      return `This document appears incomplete. Please upload the complete ${slipId} slip.`;
     case 'values_unreadable':
-      return 'We could not read T4 values reliably from this file. Please upload a clearer T4 or fill manually.';
+      return `We could not read ${slipId} values reliably from this file. Please upload a clearer ${slipId} or fill manually.`;
     default:
-      return 'We could not extract this file as a T4 slip. Please upload a T4 (annual slip), not a payslip.';
+      return `We could not extract this file as a ${slipId} slip. Please upload an annual ${slipId} tax slip.`;
   }
 };
 
@@ -118,156 +71,75 @@ const AI_PREFILLED_BADGE = (
 );
 
 export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntryPageProps) {
-  const [selectedSlipType, setSelectedSlipType] = useState<'T4'>('T4');
-  const [formData, setFormData] = useState<T4FormState>(defaultFormState);
+  const [selectedSlipType, setSelectedSlipType] = useState<SupportedSlipTemplateId>('T4');
+  const template = SLIP_TEMPLATES[selectedSlipType];
+
+  const [formData, setFormData] = useState<SlipFormState>(() =>
+    createDefaultSlipFormState(SLIP_TEMPLATES.T4)
+  );
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPrefilling, setIsPrefilling] = useState(false);
   const [prefilledFileName, setPrefilledFileName] = useState<string | null>(null);
-  const [prefilledFields, setPrefilledFields] = useState<Set<T4FormKey>>(new Set());
+  const [prefilledFields, setPrefilledFields] = useState<Set<string>>(new Set());
 
-  const draftStorageKey = `t4-slip-draft:${entityId}`;
+  const draftStorageKey = `slip-draft:${entityId}:${selectedSlipType}`;
+  const legacyDraftKey = template.legacyDraftKeyPrefix
+    ? `${template.legacyDraftKeyPrefix}:${entityId}`
+    : null;
   const prefillPollLimit = 40;
   const prefillPollIntervalMs = 1500;
 
   const [createFinancialSlip] = useCreateFinancialSlipMutation({
     refetchQueries: ['GetLedger', 'GetTaxProjection'],
     onError: error => {
-      setErrors({ form: error.message || 'Failed to create entries from this T4.' });
+      setErrors({ form: error.message || `Failed to create entries from this ${template.id}.` });
     },
   });
 
   const [fetchDocumentById] = useGetDocumentLazyQuery();
   const [purgeDocumentAfterPrefill] = usePurgeDocumentAfterPrefillMutation();
 
+  // Load saved draft whenever the selected slip type changes
   useEffect(() => {
-    const savedDraft = localStorage.getItem(draftStorageKey);
-    if (!savedDraft) return;
+    const baseState = createDefaultSlipFormState(template);
+    const savedDraft =
+      localStorage.getItem(draftStorageKey) ??
+      (legacyDraftKey ? localStorage.getItem(legacyDraftKey) : null);
+
+    setErrors({});
+    setPrefilledFields(new Set());
+    setPrefilledFileName(null);
+
+    if (!savedDraft) {
+      setFormData(baseState);
+      setStatusMessage(null);
+      return;
+    }
 
     try {
-      const parsed = JSON.parse(savedDraft) as Partial<T4FormState>;
-      setFormData(prev => ({ ...prev, ...parsed }));
-      setStatusMessage('Loaded your saved T4 draft.');
+      const parsed = JSON.parse(savedDraft) as Record<string, string>;
+      // Migrate legacy T4 `employerName` key if loading an older saved draft
+      if (parsed.employerName && !parsed.issuerName) {
+        parsed.issuerName = parsed.employerName;
+      }
+      setFormData({ ...baseState, ...parsed });
+      setStatusMessage(`Loaded your saved ${template.id} draft.`);
     } catch {
       localStorage.removeItem(draftStorageKey);
+      if (legacyDraftKey) {
+        localStorage.removeItem(legacyDraftKey);
+      }
+      setFormData(baseState);
       setStatusMessage('Saved draft was corrupted and has been cleared.');
     }
-  }, [draftStorageKey]);
+  }, [draftStorageKey, legacyDraftKey, template]);
 
-  const generatedEntriesPreview = useMemo(() => {
-    const rows = [
-      {
-        label: 'Employment Income (T4 Box 14)',
-        type: FinancialType.Income,
-        category: 'Employment Income',
-        amount: toNumeric(formData.employmentIncome),
-      },
-      {
-        label: 'Income Tax Deducted (T4 Box 22)',
-        type: FinancialType.TaxPaid,
-        category: 'Federal Tax Withheld',
-        amount: toNumeric(formData.incomeTaxDeducted),
-      },
-      {
-        label: 'CPP Contributions (T4 Box 16)',
-        type: FinancialType.TaxPaid,
-        category: 'CPP Contributions',
-        amount: toNumeric(formData.cppContributions),
-      },
-      {
-        label: 'CPP2 Contributions (T4 Box 16A)',
-        type: FinancialType.TaxPaid,
-        category: 'CPP2 Contributions',
-        amount: toNumeric(formData.cpp2Contributions),
-      },
-      {
-        label: 'EI Premiums (T4 Box 18)',
-        type: FinancialType.TaxPaid,
-        category: 'EI Premiums',
-        amount: toNumeric(formData.eiPremiums),
-      },
-      {
-        label: 'RPP Contributions (T4 Box 20)',
-        type: FinancialType.Deduction,
-        category: 'RPP Contributions',
-        amount: toNumeric(formData.rppContributions),
-      },
-      {
-        label: 'Union Dues (T4 Box 44)',
-        type: FinancialType.Deduction,
-        category: 'Union Dues',
-        amount: toNumeric(formData.unionDues),
-      },
-    ];
-
-    return rows.filter(item => Number.isFinite(item.amount) && item.amount > 0);
-  }, [formData]);
-
-  const applyDocumentPrefill = (decryptedData: string) => {
-    let parsed: Record<string, unknown>;
-
-    try {
-      parsed = JSON.parse(decryptedData) as Record<string, unknown>;
-    } catch {
-      throw new Error('Could not parse extracted document data.');
-    }
-
-    const extractedDocumentType =
-      typeof parsed.documentType === 'string'
-        ? parsed.documentType.toUpperCase().trim()
-        : undefined;
-    if (extractedDocumentType && extractedDocumentType !== 'T4') {
-      throw new Error(
-        `This document was identified as ${extractedDocumentType}, not T4. Please upload a T4 slip.`
-      );
-    }
-
-    const updatedFields = new Set<T4FormKey>();
-
-    setFormData(prev => {
-      const next = { ...prev };
-
-      const fieldMap: Array<[T4FormKey, string]> = [
-        ['employerName', 'employerName'],
-        ['employmentIncome', 'employmentIncome'],
-        ['incomeTaxDeducted', 'incomeTaxDeducted'],
-        ['cppContributions', 'cppContributions'],
-        ['cpp2Contributions', 'cpp2Contributions'],
-        ['eiPremiums', 'eiPremiums'],
-        ['rppContributions', 'rppContributions'],
-        ['unionDues', 'unionDues'],
-      ];
-
-      fieldMap.forEach(([field, sourceKey]) => {
-        const value = parsed[sourceKey];
-        if (field === 'employerName') {
-          if (typeof value === 'string' && value.trim().length > 0) {
-            next[field] = value.trim();
-            updatedFields.add(field);
-          }
-          return;
-        }
-
-        const numericString = toPrefillString(value);
-        if (numericString) {
-          next[field] = numericString;
-          updatedFields.add(field);
-        }
-      });
-
-      const extractedTaxYear = toTaxYearString(parsed.taxYear);
-      if (extractedTaxYear) {
-        next.taxYear = extractedTaxYear;
-        updatedFields.add('taxYear');
-      }
-
-      return next;
-    });
-
-    setPrefilledFields(updatedFields);
-    return updatedFields.size;
-  };
+  const generatedEntriesPreview = useMemo(
+    () => buildGeneratedEntriesPreview(template, formData),
+    [template, formData]
+  );
 
   const waitForExtractedDocument = async (documentId: string, fileName: string) => {
     for (let attempt = 0; attempt < prefillPollLimit; attempt += 1) {
@@ -282,7 +154,7 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
       }
 
       if (document.status === DocumentStatus.Failed) {
-        throw new Error(getPrefillFailureMessage(document.failureReason));
+        throw new Error(getPrefillFailureMessage(template.id, document.failureReason));
       }
 
       if (
@@ -300,44 +172,15 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
     }
 
     throw new Error(
-      isLikelyNonT4FileName(fileName)
-        ? 'This looks like a payslip/paystub, not a T4. Please upload a T4 annual tax slip.'
+      isLikelyNonSlipFileName(fileName)
+        ? `This looks like a payslip/paystub, not a ${template.id}. Please upload an annual ${template.id} tax slip.`
         : 'Extraction is still processing. Please wait a bit and try upload-to-prefill again.'
     );
   };
 
-  const validateForm = () => {
-    const result = t4SlipFormSchema.safeParse({
-      employerName: formData.employerName,
-      taxYear: formData.taxYear,
-      slipDate: formData.slipDate,
-      employmentIncome: toNumeric(formData.employmentIncome),
-      incomeTaxDeducted: toNumeric(formData.incomeTaxDeducted),
-      cppContributions: toNumeric(formData.cppContributions),
-      cpp2Contributions: toNumeric(formData.cpp2Contributions),
-      eiPremiums: toNumeric(formData.eiPremiums),
-      rppContributions: toNumeric(formData.rppContributions),
-      unionDues: toNumeric(formData.unionDues),
-    });
-
-    if (!result.success) {
-      const fieldErrors: Record<string, string> = {};
-      result.error.errors.forEach(error => {
-        const field = error.path[0]?.toString();
-        if (field) {
-          fieldErrors[field] = error.message;
-        }
-      });
-      setErrors(fieldErrors);
-      return null;
-    }
-
-    return result.data;
-  };
-
   const handleSaveDraft = () => {
     localStorage.setItem(draftStorageKey, JSON.stringify(formData));
-    setStatusMessage('Draft saved.');
+    setStatusMessage(`${template.id} draft saved.`);
     setErrors(prev => ({ ...prev, form: '' }));
   };
 
@@ -346,8 +189,9 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
     setErrors({});
     setStatusMessage(null);
 
-    const validated = validateForm();
-    if (!validated) {
+    const validation = validateSlipForm(template, formData);
+    if (!validation.success) {
+      setErrors(validation.errors);
       return;
     }
 
@@ -363,10 +207,10 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
         variables: {
           input: {
             entityId,
-            type: TaxSlipType.T4,
-            employerName: validated.employerName,
-            taxYear: String(validated.taxYear),
-            slipDate: validated.slipDate.toISOString(),
+            type: template.gqlType,
+            employerName: validation.data.issuerName,
+            taxYear: validation.data.taxYear,
+            slipDate: validation.data.slipDate.toISOString(),
             entries: generatedEntriesPreview.map(generatedEntry => ({
               amount: generatedEntry.amount,
               category: generatedEntry.category,
@@ -378,11 +222,14 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
       });
 
       localStorage.removeItem(draftStorageKey);
+      if (legacyDraftKey) {
+        localStorage.removeItem(legacyDraftKey);
+      }
       onBack();
     } catch {
       setErrors(prev => ({
         ...prev,
-        form: prev.form || 'Failed to create one or more entries from this T4.',
+        form: prev.form || `Failed to create entries from this ${template.id}.`,
       }));
     } finally {
       setIsSubmitting(false);
@@ -413,9 +260,9 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
     let uploadedDocumentId: string | null = null;
 
     try {
-      if (isLikelyNonT4FileName(file.name)) {
+      if (isLikelyNonSlipFileName(file.name)) {
         throw new Error(
-          'This looks like a payslip/paystub, not a T4. Please upload a T4 annual tax slip.'
+          `This looks like a payslip/paystub, not a ${template.id}. Please upload an annual ${template.id} tax slip.`
         );
       }
 
@@ -428,14 +275,18 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
       uploadedDocumentId = uploadedDocument.id;
 
       const extracted = await waitForExtractedDocument(uploadedDocument.id, file.name);
-      const updatedCount = applyDocumentPrefill(extracted.decryptedData);
-      setPrefilledFileName(extracted.fileName);
+      const { patch, updatedFields } = extractSlipPrefillPatch(template, extracted.decryptedData);
 
-      if (updatedCount === 0) {
-        throw new Error('No T4 fields could be prefilled from this document.');
+      if (updatedFields.size === 0) {
+        throw new Error(`No ${template.id} fields could be prefilled from this document.`);
       }
 
-      setStatusMessage(`Prefilled ${updatedCount} field(s) from ${extracted.fileName}.`);
+      setFormData(prev => ({ ...prev, ...patch }));
+      setPrefilledFields(updatedFields);
+      setPrefilledFileName(extracted.fileName);
+      setStatusMessage(
+        `Prefilled ${updatedFields.size} field(s) from ${extracted.fileName}. Please review before submitting.`
+      );
     } catch (error) {
       setErrors({
         form:
@@ -454,9 +305,16 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
   };
 
   const handleFieldUpdate =
-    (field: T4FormKey, useMoneyParser = false) =>
+    (field: string, parser?: 'money' | 'integer') =>
     (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-      const nextValue = useMoneyParser ? parseMoneyInput(event.target.value) : event.target.value;
+      const raw = event.target.value;
+      const nextValue =
+        parser === 'money'
+          ? parseMoneyInput(raw)
+          : parser === 'integer'
+            ? parseIntegerInput(raw)
+            : raw;
+
       setFormData(prev => ({ ...prev, [field]: nextValue }));
 
       if (errors[field]) {
@@ -475,34 +333,32 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
         <div className="max-w-4xl mx-auto space-y-6">
           <BackButton onClick={onBack} text="Back to Entries" />
 
+          {/* Slip Type Picker */}
           <Card>
             <CardHeader>
               <CardTitle>Add from tax slip</CardTitle>
               <CardDescription>
-                Start with a structured slip form. Upload-assisted prefill is available for T4.
+                Choose a Canadian tax slip template. You can fill fields manually or upload your
+                slip to prefill with AI.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {SLIP_TYPES.map(slip => (
+                {SLIP_TEMPLATE_LIST.map(slip => (
                   <button
                     key={slip.id}
                     type="button"
-                    onClick={() => {
-                      if (slip.enabled) {
-                        setSelectedSlipType('T4');
-                      }
-                    }}
+                    onClick={() => setSelectedSlipType(slip.id)}
                     className={`rounded-lg border p-3 text-left transition-colors ${
                       selectedSlipType === slip.id
-                        ? 'border-primary-400 bg-primary-50'
+                        ? 'border-primary-400 bg-primary-50 ring-1 ring-primary-200'
                         : 'border-neutral-200 bg-white'
-                    } ${slip.enabled && !isFormLocked ? 'hover:border-primary-300' : 'opacity-60 cursor-not-allowed'}`}
-                    disabled={!slip.enabled || isFormLocked}
+                    } ${!isFormLocked ? 'hover:border-primary-300 cursor-pointer' : 'opacity-60 cursor-not-allowed'}`}
+                    disabled={isFormLocked}
                   >
-                    <p className="font-medium text-neutral-900">{slip.id}</p>
-                    <p className="text-xs text-neutral-600">{slip.label}</p>
-                    {!slip.enabled && <p className="text-xs text-neutral-500 mt-1">Coming soon</p>}
+                    <p className="font-semibold text-neutral-900">{slip.shortLabel}</p>
+                    <p className="text-xs font-medium text-neutral-700 mt-0.5">{slip.title}</p>
+                    <p className="text-xs text-neutral-500 mt-1">{slip.description}</p>
                   </button>
                 ))}
               </div>
@@ -521,14 +377,15 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
               <CardHeader>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <CardTitle>T4 details</CardTitle>
+                    <CardTitle>{template.shortLabel} details</CardTitle>
                     <CardDescription>
-                      Enter your T4 values to generate ledger entries.
+                      Enter your {template.shortLabel} values to generate ledger entries
+                      automatically.
                     </CardDescription>
                   </div>
                   <div className="flex flex-col items-start sm:items-end gap-1">
                     <label
-                      htmlFor="t4-prefill-upload"
+                      htmlFor="slip-prefill-upload"
                       className={`inline-flex items-center justify-center rounded-lg border border-neutral-300 px-3 py-1.5 text-sm font-medium transition-colors ${
                         isPrefilling
                           ? 'text-neutral-400 cursor-not-allowed'
@@ -543,12 +400,12 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
                       ) : (
                         <>
                           <Upload className="w-4 h-4 mr-2" />
-                          Upload T4 to prefill
+                          Upload {template.shortLabel} to prefill
                         </>
                       )}
                     </label>
                     <input
-                      id="t4-prefill-upload"
+                      id="slip-prefill-upload"
                       type="file"
                       accept=".pdf,.jpg,.jpeg,.png"
                       onChange={handlePrefillUpload}
@@ -563,33 +420,34 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-5">
+              <CardContent className="space-y-6">
+                {/* Common Slip Metadata */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-2">
-                      Employer name
-                      {prefilledFields.has('employerName') && AI_PREFILLED_BADGE}
+                      {template.issuerLabel} <span className="text-red-500">*</span>
+                      {prefilledFields.has('issuerName') && AI_PREFILLED_BADGE}
                     </label>
                     <Input
-                      value={formData.employerName}
-                      onChange={handleFieldUpdate('employerName')}
-                      placeholder="Example Corp Inc."
-                      className={errors.employerName ? 'border-red-500' : ''}
+                      value={formData.issuerName ?? ''}
+                      onChange={handleFieldUpdate('issuerName')}
+                      placeholder={template.issuerPlaceholder}
+                      className={errors.issuerName ? 'border-red-500' : ''}
                       disabled={isFormLocked}
                       required
                     />
-                    {errors.employerName && (
-                      <p className="mt-1 text-sm text-red-600">{errors.employerName}</p>
+                    {errors.issuerName && (
+                      <p className="mt-1 text-sm text-red-600">{errors.issuerName}</p>
                     )}
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-2">
-                      Tax year
+                      Tax year <span className="text-red-500">*</span>
                       {prefilledFields.has('taxYear') && AI_PREFILLED_BADGE}
                     </label>
                     <select
-                      value={formData.taxYear}
+                      value={formData.taxYear ?? ''}
                       onChange={handleFieldUpdate('taxYear')}
                       className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
                         errors.taxYear ? 'border-red-500' : 'border-neutral-300'
@@ -612,11 +470,11 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-neutral-700 mb-2">
-                      Slip date
+                      Slip date <span className="text-red-500">*</span>
                     </label>
                     <Input
                       type="date"
-                      value={formData.slipDate}
+                      value={formData.slipDate ?? ''}
                       onChange={handleFieldUpdate('slipDate')}
                       className={errors.slipDate ? 'border-red-500' : ''}
                       disabled={isFormLocked}
@@ -628,129 +486,107 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
                   </div>
                 </div>
 
-                <div>
-                  <h3 className="text-sm font-semibold text-neutral-800 mb-3">Income and taxes</h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-2">
-                        Employment income (Box 14)
-                        {prefilledFields.has('employmentIncome') && AI_PREFILLED_BADGE}
-                      </label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min={0}
-                        value={formData.employmentIncome}
-                        onChange={handleFieldUpdate('employmentIncome', true)}
-                        placeholder="0.00"
-                        className={errors.employmentIncome ? 'border-red-500' : ''}
-                        disabled={isFormLocked}
-                        required
-                      />
-                      {errors.employmentIncome && (
-                        <p className="mt-1 text-sm text-red-600">{errors.employmentIncome}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-2">
-                        Income tax deducted (Box 22)
-                        {prefilledFields.has('incomeTaxDeducted') && AI_PREFILLED_BADGE}
-                      </label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min={0}
-                        value={formData.incomeTaxDeducted}
-                        onChange={handleFieldUpdate('incomeTaxDeducted', true)}
-                        placeholder="0.00"
-                        disabled={isFormLocked}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-2">
-                        CPP contributions (Box 16)
-                        {prefilledFields.has('cppContributions') && AI_PREFILLED_BADGE}
-                      </label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min={0}
-                        value={formData.cppContributions}
-                        onChange={handleFieldUpdate('cppContributions', true)}
-                        placeholder="0.00"
-                        disabled={isFormLocked}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-2">
-                        CPP2 contributions (Box 16A)
-                        {prefilledFields.has('cpp2Contributions') && AI_PREFILLED_BADGE}
-                      </label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min={0}
-                        value={formData.cpp2Contributions}
-                        onChange={handleFieldUpdate('cpp2Contributions', true)}
-                        placeholder="0.00"
-                        disabled={isFormLocked}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-2">
-                        EI premiums (Box 18)
-                        {prefilledFields.has('eiPremiums') && AI_PREFILLED_BADGE}
-                      </label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min={0}
-                        value={formData.eiPremiums}
-                        onChange={handleFieldUpdate('eiPremiums', true)}
-                        placeholder="0.00"
-                        disabled={isFormLocked}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-2">
-                        RPP contributions (Box 20)
-                        {prefilledFields.has('rppContributions') && AI_PREFILLED_BADGE}
-                      </label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min={0}
-                        value={formData.rppContributions}
-                        onChange={handleFieldUpdate('rppContributions', true)}
-                        placeholder="0.00"
-                        disabled={isFormLocked}
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-neutral-700 mb-2">
-                        Union dues (Box 44)
-                        {prefilledFields.has('unionDues') && AI_PREFILLED_BADGE}
-                      </label>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        min={0}
-                        value={formData.unionDues}
-                        onChange={handleFieldUpdate('unionDues', true)}
-                        placeholder="0.00"
-                        disabled={isFormLocked}
-                      />
+                {/* Dynamic Template Sections */}
+                {template.sections.map(section => (
+                  <div key={section.title} className="pt-2 border-t border-neutral-100">
+                    <h3 className="text-sm font-semibold text-neutral-800 mb-1">{section.title}</h3>
+                    {section.description && (
+                      <p className="text-xs text-neutral-500 mb-3">{section.description}</p>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
+                      {section.fields.map(field => (
+                        <div key={field.key}>
+                          <label className="flex items-center flex-wrap gap-1 text-sm font-medium text-neutral-700 mb-2">
+                            {field.tooltip ? (
+                              <TaxTooltip
+                                term={field.tooltip.term}
+                                description={field.tooltip.description}
+                                example={field.tooltip.example}
+                                link={field.tooltip.link}
+                                className="font-normal"
+                              >
+                                <span>
+                                  {field.label}
+                                  {field.required && <span className="text-red-500 ml-1">*</span>}
+                                </span>
+                              </TaxTooltip>
+                            ) : (
+                              <span>
+                                {field.label}
+                                {field.required && <span className="text-red-500 ml-1">*</span>}
+                              </span>
+                            )}
+                            {prefilledFields.has(field.key) && AI_PREFILLED_BADGE}
+                          </label>
+                          <Input
+                            type="number"
+                            step={field.inputType === 'integer' ? '1' : '0.01'}
+                            min={0}
+                            max={field.inputType === 'integer' ? 12 : undefined}
+                            value={formData[field.key] ?? ''}
+                            onChange={handleFieldUpdate(field.key, field.inputType)}
+                            placeholder={field.placeholder ?? '0.00'}
+                            className={errors[field.key] ? 'border-red-500' : ''}
+                            disabled={isFormLocked}
+                            required={field.required}
+                          />
+                          {field.helperText && !errors[field.key] && (
+                            <p className="mt-1 text-xs text-neutral-500">{field.helperText}</p>
+                          )}
+                          {errors[field.key] && (
+                            <p className="mt-1 text-sm text-red-600">{errors[field.key]}</p>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   </div>
-                </div>
+                ))}
               </CardContent>
             </Card>
+
+            {/* Generated Ledger Entries Preview */}
+            {generatedEntriesPreview.length > 0 && (
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    Entries to be created ({generatedEntriesPreview.length})
+                  </CardTitle>
+                  <CardDescription>
+                    These ledger entries will be linked together under this {template.shortLabel}{' '}
+                    slip.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="divide-y divide-neutral-100">
+                    {generatedEntriesPreview.map(entry => {
+                      const typeConfig = TYPE_CONFIG[entry.type];
+                      return (
+                        <div
+                          key={`${entry.label}-${entry.category}`}
+                          className="py-2.5 flex items-center justify-between gap-3 text-sm"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-neutral-900">{entry.label}</span>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-xs font-medium ${typeConfig.bgColor} ${typeConfig.color}`}
+                            >
+                              {typeConfig.label}
+                            </span>
+                          </div>
+                          <span className="font-semibold text-neutral-900">
+                            CAD $
+                            {entry.amount.toLocaleString('en-CA', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {statusMessage && (
               <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">

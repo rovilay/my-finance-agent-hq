@@ -1,26 +1,49 @@
 'use client';
 
+import { useMemo } from 'react';
 import { CheckCircle2, Circle, ChevronRight, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import {
   useGetMyOnboardingQuery,
   useGetDocumentsByEntityQuery,
+  useGetLedgerQuery,
   DocumentStatus,
 } from '@/lib/graphql';
 import { GUIDE_ROUTE } from '@/lib/constants';
 
 // ─── Slip map ─────────────────────────────────────────────────────────────────
 
-const SLIP_MAP: Record<string, { code: string; label: string }> = {
-  employment: { code: 'T4', label: 'Employment income (T4)' },
-  contract: { code: 'T4A', label: 'Contract / self-employment (T4A)' },
-  savings: { code: 'T5', label: 'Investment income (T5)' },
+const SLIP_MAP: Record<string, { code: string; label: string; hasSlipForm?: boolean }> = {
+  employment: { code: 'T4', label: 'Employment income (T4)', hasSlipForm: true },
+  contract: { code: 'T4A', label: 'Contract / self-employment (T4A)', hasSlipForm: true },
+  savings: { code: 'T5', label: 'Investment income (T5)', hasSlipForm: true },
   funds: { code: 'T3', label: 'Mutual fund distributions (T3)' },
-  studies: { code: 'T2202', label: 'Tuition certificate (T2202)' },
+  studies: { code: 'T2202', label: 'Tuition certificate (T2202)', hasSlipForm: true },
   ei: { code: 'T4E', label: 'Employment Insurance (T4E)' },
 };
 
 const DEFAULT_SOURCES = ['employment', 'savings'];
+
+const SLIP_CODE_REGEX = /\b(T2202|T4A|T4E|T4|T5|T3)\b/i;
+
+function extractSlipCodeFromDocument(doc: {
+  fileName: string;
+  decryptedData?: string | null;
+}): string | null {
+  if (doc.decryptedData) {
+    try {
+      const parsed = JSON.parse(doc.decryptedData) as { documentType?: unknown };
+      if (typeof parsed.documentType === 'string' && parsed.documentType.trim()) {
+        return parsed.documentType.trim().toUpperCase();
+      }
+    } catch {
+      // Fall through to filename check
+    }
+  }
+
+  const match = doc.fileName.match(SLIP_CODE_REGEX);
+  return match ? match[1].toUpperCase() : null;
+}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -44,25 +67,66 @@ export default function OnboardingChecklist({ entityId }: OnboardingChecklistPro
   const onboarding = onboardingData?.myOnboarding;
   const sources = onboarding?.incomeSources ?? DEFAULT_SOURCES;
 
-  const { data: verifiedDocsData } = useGetDocumentsByEntityQuery({
+  const { data: docsData } = useGetDocumentsByEntityQuery({
     variables: {
       entityId,
-      pagination: { skip: 0, take: 1 },
-      status: DocumentStatus.Verified,
+      pagination: { skip: 0, take: 50 },
     },
   });
 
-  const hasVerifiedDoc = (verifiedDocsData?.documentsByEntity.total ?? 0) > 0;
+  const { data: ledgerData } = useGetLedgerQuery({
+    variables: {
+      entityId,
+      pagination: { skip: 0, take: 100 },
+    },
+  });
+
+  const { submittedSlipCodes, hasNonFailedDoc, hasVerifiedDoc, hasEntries } = useMemo(() => {
+    const codes = new Set<string>();
+    const docs = docsData?.documentsByEntity.items ?? [];
+    const entries = ledgerData?.financialEntries.items ?? [];
+
+    let nonFailedDoc = false;
+    let verifiedDoc = false;
+
+    for (const doc of docs) {
+      if (doc.status === DocumentStatus.Failed) continue;
+      nonFailedDoc = true;
+      if (doc.status === DocumentStatus.Verified) {
+        verifiedDoc = true;
+      }
+      const code = extractSlipCodeFromDocument(doc);
+      if (code) {
+        codes.add(code);
+      }
+    }
+
+    for (const entry of entries) {
+      if (entry.slip?.type) {
+        codes.add(entry.slip.type.toUpperCase());
+      }
+    }
+
+    return {
+      submittedSlipCodes: codes,
+      hasNonFailedDoc: nonFailedDoc,
+      hasVerifiedDoc: verifiedDoc,
+      hasEntries: entries.length > 0,
+    };
+  }, [docsData, ledgerData]);
 
   const slipSteps: ChecklistStep[] = sources
     .filter(s => SLIP_MAP[s])
-    .map(s => ({
-      id: `slip-${s}`,
-      label: `Gather your ${SLIP_MAP[s].code}`,
-      description: SLIP_MAP[s].label,
-      href: GUIDE_ROUTE,
-      done: false, // gathering slips is offline — never auto-completed
-    }));
+    .map(s => {
+      const slip = SLIP_MAP[s];
+      return {
+        id: `slip-${s}`,
+        label: `Gather your ${slip.code}`,
+        description: slip.label,
+        href: slip.hasSlipForm ? `/entities/${entityId}/entries/slips/new` : GUIDE_ROUTE,
+        done: submittedSlipCodes.has(slip.code),
+      };
+    });
 
   const steps: ChecklistStep[] = [
     ...(onboarding
@@ -92,14 +156,14 @@ export default function OnboardingChecklist({ entityId }: OnboardingChecklistPro
       label: 'Upload your documents',
       description: 'Bring your tax slips into Finance Agent',
       href: `/entities/${entityId}/documents`,
-      done: hasVerifiedDoc,
+      done: hasNonFailedDoc || submittedSlipCodes.size > 0,
     },
     {
       id: 'review',
       label: 'Review extracted values',
       description: 'Confirm the numbers we pulled from your slips',
       href: `/entities/${entityId}/entries`,
-      done: hasVerifiedDoc,
+      done: hasVerifiedDoc || hasEntries,
     },
     {
       id: 'summary',

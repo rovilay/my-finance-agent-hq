@@ -26,6 +26,33 @@ export enum TaxSlipType {
 
 registerEnumType(TaxSlipType, { name: 'TaxSlipType' });
 
+export enum FinancialEntrySortField {
+  createdAt = 'createdAt',
+  date = 'date',
+  amount = 'amount',
+  category = 'category',
+}
+
+registerEnumType(FinancialEntrySortField, { name: 'FinancialEntrySortField' });
+
+export enum SortDirection {
+  asc = 'asc',
+  desc = 'desc',
+}
+
+registerEnumType(SortDirection, { name: 'SortDirection' });
+
+@InputType()
+export class FinancialEntrySortInput {
+  @Field(() => FinancialEntrySortField, {
+    defaultValue: FinancialEntrySortField.createdAt,
+  })
+  field: FinancialEntrySortField = FinancialEntrySortField.createdAt;
+
+  @Field(() => SortDirection, { defaultValue: SortDirection.desc })
+  direction: SortDirection = SortDirection.desc;
+}
+
 @ObjectType()
 export class FinancialEntrySlip {
   @Field(() => ID)

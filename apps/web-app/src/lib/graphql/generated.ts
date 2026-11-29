@@ -118,6 +118,18 @@ export type FinancialEntrySlip = {
   type: TaxSlipType;
 };
 
+export enum FinancialEntrySortField {
+  Amount = 'amount',
+  Category = 'category',
+  CreatedAt = 'createdAt',
+  Date = 'date'
+}
+
+export type FinancialEntrySortInput = {
+  direction?: SortDirection;
+  field?: FinancialEntrySortField;
+};
+
 export type FinancialSlip = {
   __typename?: 'FinancialSlip';
   createdAt: Scalars['DateTime']['output'];
@@ -290,6 +302,7 @@ export type QueryDocumentsByEntityArgs = {
 export type QueryFinancialEntriesArgs = {
   entityId: Scalars['ID']['input'];
   pagination?: InputMaybe<PaginationInput>;
+  sort?: InputMaybe<FinancialEntrySortInput>;
   taxYear?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -326,6 +339,11 @@ export type SaveOnboardingInput = {
   filingPath: Scalars['String']['input'];
   incomeSources: Array<Scalars['String']['input']>;
 };
+
+export enum SortDirection {
+  Asc = 'asc',
+  Desc = 'desc'
+}
 
 export type TaxProjection = {
   __typename?: 'TaxProjection';
@@ -479,6 +497,7 @@ export type GetLedgerQueryVariables = Exact<{
   entityId: Scalars['ID']['input'];
   pagination?: InputMaybe<PaginationInput>;
   taxYear?: InputMaybe<Scalars['String']['input']>;
+  sort?: InputMaybe<FinancialEntrySortInput>;
 }>;
 
 
@@ -968,11 +987,12 @@ export type DeleteFiscalEntityMutationHookResult = ReturnType<typeof useDeleteFi
 export type DeleteFiscalEntityMutationResult = Apollo.MutationResult<DeleteFiscalEntityMutation>;
 export type DeleteFiscalEntityMutationOptions = Apollo.BaseMutationOptions<DeleteFiscalEntityMutation, DeleteFiscalEntityMutationVariables>;
 export const GetLedgerDocument = gql`
-    query GetLedger($entityId: ID!, $pagination: PaginationInput, $taxYear: String) {
+    query GetLedger($entityId: ID!, $pagination: PaginationInput, $taxYear: String, $sort: FinancialEntrySortInput) {
   financialEntries(
     entityId: $entityId
     pagination: $pagination
     taxYear: $taxYear
+    sort: $sort
   ) {
     items {
       id
@@ -1018,6 +1038,7 @@ export const GetLedgerDocument = gql`
  *      entityId: // value for 'entityId'
  *      pagination: // value for 'pagination'
  *      taxYear: // value for 'taxYear'
+ *      sort: // value for 'sort'
  *   },
  * });
  */

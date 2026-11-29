@@ -1,5 +1,10 @@
-query GetLedger($entityId: ID!, $pagination: PaginationInput, $taxYear: String) {
-  financialEntries(entityId: $entityId, pagination: $pagination, taxYear: $taxYear) {
+query GetLedger(
+  $entityId: ID!
+  $pagination: PaginationInput
+  $taxYear: String
+  $sort: FinancialEntrySortInput
+) {
+  financialEntries(entityId: $entityId, pagination: $pagination, taxYear: $taxYear, sort: $sort) {
     items {
       id
       slipId

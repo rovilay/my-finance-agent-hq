@@ -5,9 +5,14 @@ import { FinancialType, TaxSlipType } from './models/financial-entry.model';
 jest.mock('@hq/database', () => ({
   DATABASE_CONNECTION: 'DATABASE_CONNECTION',
   financialEntries: {
+    id: 'id',
     entityId: 'entityId',
     taxYear: 'taxYear',
     slipId: 'slipId',
+    createdAt: 'createdAt',
+    date: 'date',
+    amount: 'amount',
+    category: 'category',
   },
   financialSlips: { id: 'id' },
   fiscalEntities: {},
@@ -137,14 +142,18 @@ describe('FinancialEntryService', () => {
       },
     ];
 
+    const orderBy = jest.fn(() => ({
+      limit: jest.fn(() => ({
+        offset: jest.fn().mockResolvedValue(joinedRows),
+      })),
+    }));
+
     const db = {
       select: jest.fn(() => ({
         from: jest.fn(() => ({
           leftJoin: jest.fn(() => ({
             where: jest.fn(() => ({
-              limit: jest.fn(() => ({
-                offset: jest.fn().mockResolvedValue(joinedRows),
-              })),
+              orderBy,
             })),
           })),
         })),
@@ -164,6 +173,7 @@ describe('FinancialEntryService', () => {
       take: 10,
     });
 
+    expect(orderBy).toHaveBeenCalledTimes(1);
     expect(result.items).toHaveLength(2);
     expect(result.items[0].slipId).toBe('slip-1');
     expect(result.items[0].slip).toEqual({

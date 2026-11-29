@@ -18,6 +18,7 @@ export * from './user.schema';
 export * from './tax-document.schema';
 export * from './tax-slip-extraction.schema';
 export * from './t4-slip-form.schema';
+export * from './slip-forms.schema';
 
 // Tax Year Schemas
 export * from './tax-year.schema';

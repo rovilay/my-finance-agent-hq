@@ -17,12 +17,15 @@ import {
   CreateFinancialEntryInput,
   CreateFinancialSlipInput,
   FinancialEntry,
+  FinancialEntrySortField,
+  FinancialEntrySortInput,
   FinancialSlip,
   PaginatedFinancialEntry,
   ExtractedFinancialEntry,
+  SortDirection,
   TaxSlipType,
 } from './models/financial-entry.model';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { PaginationInput } from '../common/models';
 import { AiService } from '../ai/ai.service';
 import { GcsService } from '../document/gcs.service';
@@ -222,6 +225,7 @@ export class FinancialEntryService {
   async findByEntity(
     entityId: string,
     taxYear?: string,
+    sort?: FinancialEntrySortInput,
   ): Promise<FinancialEntry[]> {
     console.log(
       `[FinancialEntryService] Fetching ledger. Entity: ${entityId}${taxYear ? `, Year: ${taxYear}` : ''}`,
@@ -238,7 +242,8 @@ export class FinancialEntryService {
           financialSlips,
           eq(financialEntries.slipId, financialSlips.id),
         )
-        .where(and(...filters));
+        .where(and(...filters))
+        .orderBy(...this.buildOrderBy(sort));
 
       console.log(
         `[FinancialEntryService] Retrieved ${entries.length} entries for Entity: ${entityId}`,
@@ -260,6 +265,7 @@ export class FinancialEntryService {
     entityId: string,
     taxYear?: string,
     { skip = 0, take = 10 }: PaginationInput = {},
+    sort?: FinancialEntrySortInput,
   ): Promise<PaginatedFinancialEntry> {
     console.log(
       `[FinancialEntryService] Fetching paginated entries. Entity: ${entityId}, Skip: ${skip}, Take: ${take}${taxYear ? `, Year: ${taxYear}` : ''}`,
@@ -278,6 +284,7 @@ export class FinancialEntryService {
           eq(financialEntries.slipId, financialSlips.id),
         )
         .where(and(...filters))
+        .orderBy(...this.buildOrderBy(sort))
         .limit(take + 1)
         .offset(skip);
 
@@ -554,6 +561,22 @@ export class FinancialEntryService {
         'Failed to extract financial entry from document',
       );
     }
+  }
+
+  private buildOrderBy(sort?: FinancialEntrySortInput) {
+    const field = sort?.field ?? FinancialEntrySortField.createdAt;
+    const direction = sort?.direction ?? SortDirection.desc;
+    const orderFn = direction === SortDirection.asc ? asc : desc;
+
+    const columnMap = {
+      [FinancialEntrySortField.createdAt]: financialEntries.createdAt,
+      [FinancialEntrySortField.date]: financialEntries.date,
+      [FinancialEntrySortField.amount]: financialEntries.amount,
+      [FinancialEntrySortField.category]: financialEntries.category,
+    } as const;
+
+    const primaryColumn = columnMap[field] ?? financialEntries.createdAt;
+    return [orderFn(primaryColumn), desc(financialEntries.id)];
   }
 
   private mapToModel(

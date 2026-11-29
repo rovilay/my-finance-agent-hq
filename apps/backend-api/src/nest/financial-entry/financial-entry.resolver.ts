@@ -4,6 +4,7 @@ import {
   CreateFinancialEntryInput,
   CreateFinancialSlipInput,
   FinancialEntry,
+  FinancialEntrySortInput,
   FinancialSlip,
   PaginatedFinancialEntry,
   ExtractFinancialEntryInput,
@@ -57,11 +58,14 @@ export class FinancialEntryResolver {
     @Args('taxYear', { nullable: true }) taxYear?: string,
     @Args('pagination', { type: () => PaginationInput, nullable: true })
     paginationArgs?: PaginationInput,
+    @Args('sort', { type: () => FinancialEntrySortInput, nullable: true })
+    sort?: FinancialEntrySortInput,
   ): Promise<PaginatedFinancialEntry> {
     return this.financialEntryService.findByEntityPaginated(
       entityId,
       taxYear,
       paginationArgs,
+      sort,
     );
   }
 
