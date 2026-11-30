@@ -6,7 +6,7 @@ declare const process: {
   env: {
     PORT?: string;
     DATABASE_URL: string;
-    GOOGLE_GENERATIVE_AI_API_KEY: string;
+    GOOGLE_GENERATIVE_AI_API_KEY?: string;
     NODE_ENV?: string;
     // JWT_SECRET: string;
     FIREBASE_PROJECT_ID: string;
@@ -18,7 +18,10 @@ declare const process: {
     GCP_KMS_LOCATION_ID: string;
     GCP_KMS_KEY_RING_ID: string;
     GCP_SERVICE_ACCOUNT_KEY_BASE64?: string;
-    AI_API_KEY: string;
+    AI_PROVIDER?: string;
+    AI_MODEL?: string;
+    AI_BASE_URL?: string;
+    AI_API_KEY?: string;
     REDIS_HOST?: string;
     REDIS_PORT?: string;
     REDIS_PASSWORD?: string;
@@ -42,37 +45,57 @@ dotenv.config({
 
 export const DEFAULT_PORT = 3333;
 
-const envSchema = z.object({
-  PORT: z
-    .string()
-    .optional()
-    .transform((val) => (val ? Number(val) : DEFAULT_PORT)),
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  GOOGLE_GENERATIVE_AI_API_KEY: z
-    .string()
-    .min(1, 'GOOGLE_GENERATIVE_AI_API_KEY is required'),
-  NODE_ENV: z
-    .enum(['development', 'production', 'test'])
-    .default('development'),
-  // JWT_SECRET: z.string().min(1, 'JWT_SECRET is required'),
-  FIREBASE_PROJECT_ID: z.string().min(1, 'FIREBASE_PROJECT_ID is required'),
-  JWT_ISSUER: z.string().min(1, 'JWT_ISSUER is required'),
-  JWT_AUDIENCE: z.string().min(1, 'JWT_AUDIENCE is required'),
-  GCS_BUCKET_NAME: z.string().min(1, 'GCS_BUCKET_NAME is required'),
-  GCP_KMS_KEY_ID: z.string().min(1, 'GCP_KMS_KEY_ID is required'),
-  GCP_KMS_PROJECT_ID: z.string().min(1, 'GCP_KMS_PROJECT_ID is required'),
-  GCP_KMS_LOCATION_ID: z.string().min(1, 'GCP_KMS_LOCATION_ID is required'),
-  GCP_KMS_KEY_RING_ID: z.string().min(1, 'GCP_KMS_KEY_RING_ID is required'),
-  GCP_SERVICE_ACCOUNT_KEY_BASE64: z.string().optional(),
-  AI_API_KEY: z.string().min(1, 'AI_API_KEY is required'),
-  REDIS_HOST: z.string().default('localhost'),
-  REDIS_PORT: z
-    .string()
-    .optional()
-    .transform((val) => (val ? Number(val) : 6379)),
-  REDIS_PASSWORD: z.string().optional(),
-  CORS_ORIGIN: z.string().optional(),
-});
+const envSchema = z
+  .object({
+    PORT: z
+      .string()
+      .optional()
+      .transform((val) => (val ? Number(val) : DEFAULT_PORT)),
+    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+    GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
+    NODE_ENV: z
+      .enum(['development', 'production', 'test'])
+      .default('development'),
+    // JWT_SECRET: z.string().min(1, 'JWT_SECRET is required'),
+    FIREBASE_PROJECT_ID: z.string().min(1, 'FIREBASE_PROJECT_ID is required'),
+    JWT_ISSUER: z.string().min(1, 'JWT_ISSUER is required'),
+    JWT_AUDIENCE: z.string().min(1, 'JWT_AUDIENCE is required'),
+    GCS_BUCKET_NAME: z.string().min(1, 'GCS_BUCKET_NAME is required'),
+    GCP_KMS_KEY_ID: z.string().min(1, 'GCP_KMS_KEY_ID is required'),
+    GCP_KMS_PROJECT_ID: z.string().min(1, 'GCP_KMS_PROJECT_ID is required'),
+    GCP_KMS_LOCATION_ID: z.string().min(1, 'GCP_KMS_LOCATION_ID is required'),
+    GCP_KMS_KEY_RING_ID: z.string().min(1, 'GCP_KMS_KEY_RING_ID is required'),
+    GCP_SERVICE_ACCOUNT_KEY_BASE64: z.string().optional(),
+    AI_PROVIDER: z.enum(['google', 'ollama']).default('google'),
+    AI_MODEL: z
+      .string()
+      .optional()
+      .transform((val) => val?.trim() || 'gemini-2.5-flash'),
+    AI_BASE_URL: z
+      .string()
+      .optional()
+      .transform((val) => val?.trim() || undefined),
+    AI_API_KEY: z
+      .string()
+      .optional()
+      .transform((val) => val?.trim() || ''),
+    REDIS_HOST: z.string().default('localhost'),
+    REDIS_PORT: z
+      .string()
+      .optional()
+      .transform((val) => (val ? Number(val) : 6379)),
+    REDIS_PASSWORD: z.string().optional(),
+    CORS_ORIGIN: z.string().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.AI_PROVIDER === 'google' && !data.AI_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['AI_API_KEY'],
+        message: 'AI_API_KEY is required when AI_PROVIDER is "google"',
+      });
+    }
+  });
 export type EnvSchema = z.infer<typeof envSchema>;
 
 export const envConfig = registerAs('envConfig', (): EnvSchema => {
@@ -95,7 +118,10 @@ export const envConfig = registerAs('envConfig', (): EnvSchema => {
       GCP_KMS_KEY_RING_ID: process.env.GCP_KMS_KEY_RING_ID,
       GCP_SERVICE_ACCOUNT_KEY_BASE64:
         process.env.GCP_SERVICE_ACCOUNT_KEY_BASE64,
-      AI_API_KEY: process.env.AI_API_KEY,
+      AI_PROVIDER: parsedEnv.AI_PROVIDER,
+      AI_MODEL: parsedEnv.AI_MODEL,
+      AI_BASE_URL: parsedEnv.AI_BASE_URL,
+      AI_API_KEY: parsedEnv.AI_API_KEY,
       REDIS_HOST: parsedEnv.REDIS_HOST,
       REDIS_PORT: parsedEnv.REDIS_PORT,
       REDIS_PASSWORD: parsedEnv.REDIS_PASSWORD,

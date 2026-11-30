@@ -64,7 +64,8 @@ export default function EntitiesPage() {
           <div>
             <h1 className="text-3xl font-bold text-neutral-900 mb-2">My Tax Profiles</h1>
             <p className="text-neutral-600">
-              Select a tax profile to upload documents, review entries, and track your tax estimate.
+              Select a tax profile to add tax slips, manage financial entries, and track your tax
+              estimate.
             </p>
           </div>
           <Button

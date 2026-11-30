@@ -1,4 +1,5 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import { createOpenAI } from '@ai-sdk/openai';
 import { Memory } from '@mastra/memory';
 import { convertCurrencyTool } from './fx-converter';
 import { calculateOntarioTaxTool } from './tax-calculator';
@@ -7,10 +8,15 @@ import { Agent } from '@mastra/core/agent';
 import { PostgresStore } from '@mastra/pg';
 import { MastraCompositeStore } from '@mastra/core/storage';
 
+export type AiProvider = 'google' | 'ollama';
+
 export enum agent_models {
   GEMINI_2_MODEL = 'gemini-2.5-flash',
+  GEMINI_2_FLASH_LITE = 'gemini-2.5-flash-lite',
   GEMINI_3_MODEL = 'gemini-3-flash-preview',
 }
+
+const DEFAULT_OLLAMA_BASE_URL = 'http://localhost:11434/v1';
 
 const createAgentMemory = (mastraStore: PostgresStore, memoryTemplate: string) => {
   return new Memory({
@@ -26,7 +32,25 @@ const createAgentMemory = (mastraStore: PostgresStore, memoryTemplate: string) =
   });
 };
 
-const getModel = (modelName: agent_models, apiKey: string) => {
+const getModel = ({
+  provider = 'google',
+  modelName,
+  apiKey,
+  baseUrl,
+}: {
+  provider?: AiProvider;
+  modelName: string;
+  apiKey: string;
+  baseUrl?: string;
+}) => {
+  if (provider === 'ollama') {
+    const ollama = createOpenAI({
+      baseURL: baseUrl || DEFAULT_OLLAMA_BASE_URL,
+      apiKey: apiKey || 'ollama',
+    });
+    return ollama.chat(modelName);
+  }
+
   const googleGenAI = createGoogleGenerativeAI({
     apiKey,
   });
@@ -66,23 +90,27 @@ const FINANCIAL_ADVISOR_MEMORY_TEMPLATE = `
 
 export const createFinanceAgent = ({
   mastraStore,
+  provider = 'google',
   modelName = agent_models.GEMINI_2_MODEL,
   apiKey,
+  baseUrl,
   id,
   name,
   province = DEFAULT_PROVINCE,
   additionalInstructions = '',
 }: {
   mastraStore: PostgresStore;
-  modelName?: agent_models;
+  provider?: AiProvider;
+  modelName?: string;
   apiKey: string;
+  baseUrl?: string;
   id: string;
   name: string;
   province?: string;
   additionalInstructions?: string;
 }) => {
   const memory = createAgentMemory(mastraStore, FINANCIAL_ADVISOR_MEMORY_TEMPLATE);
-  const model = getModel(modelName, apiKey);
+  const model = getModel({ provider, modelName, apiKey, baseUrl });
   const provinceConfig = getProvinceConfig(province);
 
   return new Agent({
@@ -144,15 +172,19 @@ const FINANCE_ENTRY_EXTRACTION_MEMORY_TEMPLATE = `
 
 export const createFinanceEntryExtractionAgent = ({
   mastraStore,
+  provider = 'google',
   modelName = agent_models.GEMINI_2_MODEL,
   apiKey,
+  baseUrl,
   id,
   name,
   additionalInstructions = '',
 }: {
   mastraStore?: PostgresStore;
-  modelName?: agent_models;
+  provider?: AiProvider;
+  modelName?: string;
   apiKey: string;
+  baseUrl?: string;
   id: string;
   name: string;
   additionalInstructions?: string;
@@ -160,7 +192,7 @@ export const createFinanceEntryExtractionAgent = ({
   const memory = mastraStore
     ? createAgentMemory(mastraStore, FINANCE_ENTRY_EXTRACTION_MEMORY_TEMPLATE)
     : undefined;
-  const model = getModel(modelName, apiKey);
+  const model = getModel({ provider, modelName, apiKey, baseUrl });
 
   return new Agent({
     id,
@@ -276,23 +308,27 @@ const TAX_EDUCATION_MEMORY_TEMPLATE = `
 
 export const createTaxEducationAgent = ({
   mastraStore,
+  provider = 'google',
   modelName = agent_models.GEMINI_2_MODEL,
   apiKey,
+  baseUrl,
   id,
   name,
   province = DEFAULT_PROVINCE,
   additionalInstructions = '',
 }: {
   mastraStore: PostgresStore;
-  modelName?: agent_models;
+  provider?: AiProvider;
+  modelName?: string;
   apiKey: string;
+  baseUrl?: string;
   id: string;
   name: string;
   province?: string;
   additionalInstructions?: string;
 }) => {
   const memory = createAgentMemory(mastraStore, TAX_EDUCATION_MEMORY_TEMPLATE);
-  const model = getModel(modelName, apiKey);
+  const model = getModel({ provider, modelName, apiKey, baseUrl });
   const provinceConfig = getProvinceConfig(province);
 
   return new Agent({

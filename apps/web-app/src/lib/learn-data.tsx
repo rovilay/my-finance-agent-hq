@@ -1,11 +1,16 @@
 import { BadgeDollarSign, CheckCircle2, FileText, Landmark } from 'lucide-react';
 import React from 'react';
 import {
+  FEDERAL_BPA,
   FEDERAL_TAX_BRACKETS,
   getProvinceConfig,
   type TaxBracket,
   type SupportedProvince,
 } from '@hq/tools/province-config';
+
+export const ACTIVE_BRACKET_YEAR = 2026 as const;
+export const CRA_IMPORTANT_DATES_URL =
+  'https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/important-dates-individuals.html';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -145,49 +150,88 @@ export const FILING_STEPS: FilingStep[] = [
 
 // ─── Key dates ────────────────────────────────────────────────────────────────
 
-export const KEY_DATES: KeyDate[] = [
-  {
-    date: 'March 3, 2025',
-    label: 'RRSP contribution deadline',
-    detail: 'Last day to contribute to your RRSP and deduct it from 2024 income.',
-    highlight: true,
-  },
-  {
-    date: 'Late February',
-    label: 'Slips deadline',
-    detail: 'Employers and financial institutions must mail your T4, T3, T5 slips.',
-    highlight: false,
-  },
-  {
-    date: 'March 31',
-    label: 'T3 slips deadline',
-    detail: 'Mutual fund T3 slips can arrive as late as March 31 — wait before filing.',
-    highlight: false,
-  },
-  {
-    date: 'April 30',
-    label: 'Filing & payment deadline',
-    detail: 'Most individuals must file and pay any balance owing by April 30.',
-    highlight: true,
-  },
-  {
-    date: 'June 15',
-    label: 'Self-employed filing deadline',
-    detail:
-      'Extended filing deadline if you or your spouse are self-employed — but taxes owed are still due April 30.',
-    highlight: false,
-  },
-];
+/**
+ * Determines which tax year's upcoming/active filing deadlines to display.
+ * - Jan–Jun of year Y: filing season for tax year (Y - 1), with deadlines in Y.
+ * - Jul–Dec of year Y: next filing season is for tax year Y, with deadlines in (Y + 1).
+ */
+export function getActiveFilingTaxYear(now: Date = new Date()): number {
+  const currentYear = now.getFullYear();
+  const monthIndex = now.getMonth(); // 0 = Jan, 5 = Jun, 6 = Jul
+  return monthIndex < 6 ? currentYear - 1 : currentYear;
+}
+
+/**
+ * Computes CRA's official RRSP contribution deadline for a given tax year:
+ * the 60th day of the following calendar year, moved to the next business day
+ * if it falls on a weekend.
+ */
+function formatRrspDeadline(filingYear: number): string {
+  // Day 1 of the year is Jan 1; day 60 is Jan 1 + 59 days.
+  const deadline = new Date(Date.UTC(filingYear, 0, 1 + 59));
+  const dayOfWeek = deadline.getUTCDay();
+  if (dayOfWeek === 6) {
+    deadline.setUTCDate(deadline.getUTCDate() + 2); // Saturday → Monday
+  } else if (dayOfWeek === 0) {
+    deadline.setUTCDate(deadline.getUTCDate() + 1); // Sunday → Monday
+  }
+  return new Intl.DateTimeFormat('en-CA', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(deadline);
+}
+
+export function getKeyDatesForTaxYear(taxYear: number): KeyDate[] {
+  const filingYear = taxYear + 1;
+  return [
+    {
+      date: formatRrspDeadline(filingYear),
+      label: 'RRSP contribution deadline',
+      detail: `Last day to contribute to your RRSP and deduct it from ${taxYear} income (first 60 days of ${filingYear}).`,
+      highlight: true,
+    },
+    {
+      date: `Late February ${filingYear}`,
+      label: 'Slips deadline',
+      detail: 'Employers and financial institutions must issue your T4, T4A, T5, and T4FHSA slips.',
+      highlight: false,
+    },
+    {
+      date: `March 31, ${filingYear}`,
+      label: 'T3 slips deadline',
+      detail: 'Mutual fund and ETF T3 slips can arrive as late as March 31 — wait before filing.',
+      highlight: false,
+    },
+    {
+      date: `April 30, ${filingYear}`,
+      label: 'Filing & payment deadline',
+      detail: `Most individuals must file their ${taxYear} return and pay any balance owing by April 30, ${filingYear}.`,
+      highlight: true,
+    },
+    {
+      date: `June 15, ${filingYear}`,
+      label: 'Self-employed filing deadline',
+      detail: `Extended filing deadline if you or your spouse are self-employed — but any ${taxYear} taxes owed are still due April 30, ${filingYear}.`,
+      highlight: false,
+    },
+  ];
+}
+
+export const KEY_DATES: KeyDate[] = getKeyDatesForTaxYear(getActiveFilingTaxYear());
 
 // ─── Credits & deductions ─────────────────────────────────────────────────────
+
+const formattedFederalBpa = CAD.format(FEDERAL_BPA[ACTIVE_BRACKET_YEAR].amount);
 
 /** Federal credits available to all Canadians regardless of province. */
 export const FEDERAL_CREDITS: Credit[] = [
   {
     name: 'Basic Personal Amount (BPA)',
-    amount: '~$15,705 federal',
+    amount: `~${formattedFederalBpa} federal`,
     who: 'Everyone',
-    description: 'The first ~$15,705 of income is completely tax-free at the federal level.',
+    description: `The first ~${formattedFederalBpa} of income is completely tax-free at the federal level.`,
   },
   {
     name: 'GST/HST Credit',

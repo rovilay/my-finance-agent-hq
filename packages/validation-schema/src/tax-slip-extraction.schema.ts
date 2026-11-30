@@ -32,6 +32,7 @@ export const t4ExtractionSchema = z
     cppPensionableEarnings: nullableNumber,
     eiInsurableEarnings: nullableNumber,
     unionDues: nullableNumber,
+    charitableDonations: nullableNumber.optional().default(null),
     employerHealthPremiums: nullableNumber,
     otherTaxableAllowances: nullableNumber,
     dentalBenefitsCode: nullableInteger,

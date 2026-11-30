@@ -100,8 +100,8 @@ export default function HomePage() {
               style={{ animationDelay: '0.1s' }}
             >
               Finance Agent helps Ontario residents make sense of the Canadian tax system — learn
-              what documents you need, upload your tax slips, and see a clear summary of what you
-              owe or get back.
+              which tax slips you need, add your financial entries manually or with instant AI slip
+              prefill, and see a clear breakdown of what you owe or get back.
             </p>
 
             <p
@@ -156,73 +156,79 @@ export default function HomePage() {
                   — explained in plain language.
                 </p>
                 <p className="mt-3 text-xs font-medium text-primary-600 flex items-center gap-1">
-                  Read the document guide <ArrowRight className="w-3.5 h-3.5" />
+                  Read the tax slip guide <ArrowRight className="w-3.5 h-3.5" />
                 </p>
               </div>
             </Link>
             <CapabilityCard
               icon={<FileText className="w-8 h-8 text-secondary-600" />}
-              title="Upload your slips"
-              description="Drag and drop your T3, T4, or T5 tax slips. Our AI reads them and extracts the numbers you need."
+              title="Add slips & entries"
+              description="Enter your T4, T3, T5, T4A, T2202, RRSP, or FHSA manually — or upload a slip to prefill the form with AI."
             />
             <CapabilityCard
               icon={<Eye className="w-8 h-8 text-accent-600" />}
-              title="Review what was found"
-              description="Always see and confirm what the AI extracted before it affects your tax summary. You stay in control."
+              title="Track your financial entries"
+              description="Keep income, deductions, credits, and tax paid organized in one clear ledger — you confirm every number."
             />
             <CapabilityCard
               icon={<BarChart3 className="w-8 h-8 text-primary-600" />}
               title="See your tax picture"
-              description="Get a clear, visual breakdown of your income, deductions, and the amount you owe or get back."
+              description="Get a clear, visual breakdown of your federal & provincial brackets, deductions, credits, and final refund or balance owing."
             />
           </div>
         </section>
 
-        {/* Supported documents */}
+        {/* Supported tax slips */}
         <section className="py-12 md:py-20 px-4 bg-neutral-50">
           <div className="text-center mb-8 md:mb-14">
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-neutral-900 mb-3 md:mb-4">
               Common tax slips, handled
             </h2>
             <p className="text-base md:text-lg text-neutral-600 max-w-2xl mx-auto px-2">
-              Not sure which documents you need? Here are the most common ones for new residents and
+              Not sure which tax slips you need? Here are the most common ones for new residents and
               what they mean.{' '}
               <Link href={GUIDE_ROUTE} className="text-primary-600 hover:underline font-medium">
-                Read the full document guide →
+                Read the full tax slip guide →
               </Link>
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 max-w-5xl mx-auto">
             <SlipCard
-              code="T3"
-              name="Trust distributions"
-              from="Mutual funds or trusts"
-              description="Covers income from mutual funds, ETFs, or estate trusts. You may receive this if you hold certain investments."
-            />
-            <SlipCard
               code="T4"
               name="Employment income"
               from="Your employer"
-              description="Shows how much you earned from a job and how much tax was withheld throughout the year. Most employed newcomers will have one."
+              description="Shows how much you earned from a job, CPP/EI contributions, and how much tax was withheld throughout the year."
             />
             <SlipCard
               code="T4A"
-              name="Other income"
+              name="Other & freelance income"
               from="Clients, schools, or the government"
-              description="Covers freelance and contract payments, scholarships, bursaries, and certain government benefits. Common for newcomers doing contract work."
+              description="Covers freelance and contract payments, scholarships, bursaries, and certain pension or annuity payments."
             />
             <SlipCard
               code="T5"
               name="Investment income"
               from="Your bank or broker"
-              description="Reports interest earned on savings accounts, dividends from stocks, or other investment income. Usually arrives by late February."
+              description="Reports interest earned on savings accounts, dividends from Canadian stocks, and foreign investment income."
+            />
+            <SlipCard
+              code="T3"
+              name="Trust & ETF distributions"
+              from="Mutual funds, ETFs, or trusts"
+              description="Covers capital gains, dividends, and other distributions from mutual funds, ETFs, or trusts. Can arrive as late as March 31."
             />
             <SlipCard
               code="T2202"
               name="Tuition & enrolment"
               from="Your school or university"
-              description="Certifies tuition paid and months enrolled. Required to claim the tuition tax credit — especially relevant if you arrived as a student."
+              description="Certifies eligible tuition paid and months enrolled. Required to claim the tuition tax credit — especially relevant for students."
+            />
+            <SlipCard
+              code="RRSP / FHSA"
+              name="Registered savings contributions"
+              from="Your bank or investment platform"
+              description="RRSP contribution receipts and T4FHSA statements directly reduce your taxable income and can increase your tax refund."
             />
           </div>
 
@@ -233,7 +239,7 @@ export default function HomePage() {
             </Link>{' '}
             or{' '}
             <Link href={GUIDE_ROUTE} className="text-primary-600 hover:underline font-medium">
-              browse the document guide
+              browse the tax slip guide
             </Link>
             .
           </p>
@@ -258,18 +264,18 @@ export default function HomePage() {
             />
             <Step
               number="2"
-              title="Upload your slips"
-              description="Drag and drop your T4, T3, or T5. Our AI reads and extracts the key numbers."
+              title="Add your slips or entries"
+              description="Enter your slip boxes directly or upload a slip for instant AI prefill — plus manual entries for freelance expenses and more."
             />
             <Step
               number="3"
-              title="Review what AI found"
-              description="Always confirm extracted values before they're saved. Correct anything that looks off."
+              title="Confirm your entries"
+              description="Review and adjust every entry before it's saved to your ledger. You stay in complete control."
             />
             <Step
               number="4"
               title="See your tax summary"
-              description="Get a clear visual breakdown of what you owe or get back, in plain English."
+              description="Get a clear visual breakdown of your tax brackets, credits, and what you owe or get back."
             />
           </div>
         </section>
@@ -322,23 +328,23 @@ export default function HomePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 text-center">
               <div className="flex flex-col items-center gap-2">
                 <Shield className="w-6 h-6 text-primary-500" />
-                <p className="text-sm font-medium text-neutral-700">Encrypted at rest</p>
+                <p className="text-sm font-medium text-neutral-700">Encrypted during processing</p>
                 <p className="text-xs text-neutral-500">
-                  Each document is encrypted with its own key
+                  Uploaded slips are encrypted with their own key while extracting
                 </p>
               </div>
               <div className="flex flex-col items-center gap-2">
                 <CheckCircle className="w-6 h-6 text-secondary-500" />
                 <p className="text-sm font-medium text-neutral-700">You review before saving</p>
                 <p className="text-xs text-neutral-500">
-                  AI extractions are always confirmed by you
+                  AI-prefilled values are always confirmed by you before saving
                 </p>
               </div>
               <div className="flex flex-col items-center gap-2">
                 <FileText className="w-6 h-6 text-accent-500" />
-                <p className="text-sm font-medium text-neutral-700">Auto-purge available</p>
+                <p className="text-sm font-medium text-neutral-700">Auto-purged after prefill</p>
                 <p className="text-xs text-neutral-500">
-                  Delete your file after extraction if you prefer
+                  Slip files are used only to prefill your form and purged automatically
                 </p>
               </div>
             </div>

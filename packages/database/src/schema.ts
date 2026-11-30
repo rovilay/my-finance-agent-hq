@@ -24,6 +24,7 @@ export const financialTypeEnum = pgEnum('financial_type', [
 
 export const taxSlipTypeEnum = pgEnum('tax_slip_type', [
   'T4',
+  'T3',
   'T5',
   'T4A',
   'T2202',

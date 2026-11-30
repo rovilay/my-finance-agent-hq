@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { financialTypeSchema } from './enums';
 import { taxYearSchema } from './tax-year.schema';
 
-export const taxSlipTypeSchema = z.enum(['T4', 'T5', 'T4A', 'T2202', 'RRSP', 'T4FHSA']);
+export const taxSlipTypeSchema = z.enum(['T4', 'T3', 'T5', 'T4A', 'T2202', 'RRSP', 'T4FHSA']);
 
 export const createFinancialSlipEntrySchema = z.object({
   type: financialTypeSchema,

@@ -321,7 +321,7 @@ export default function DocumentGuidePage({ isAuthenticated }: { isAuthenticated
             </h1>
             <p className="text-lg text-neutral-600">
               Find the income type that applies to you and see exactly which slip you need, who
-              sends it, and what to look for when you upload it.
+              sends it, and which boxes to enter (or prefill with AI).
             </p>
           </div>
 
@@ -353,17 +353,17 @@ export default function DocumentGuidePage({ isAuthenticated }: { isAuthenticated
 
           {/* CTA */}
           <div className="rounded-xl bg-primary-600 p-8 text-white text-center">
-            <h2 className="text-xl font-display font-bold mb-2">Ready to upload your slips?</h2>
+            <h2 className="text-xl font-display font-bold mb-2">Ready to add your tax slips?</h2>
             <p className="text-primary-100 text-sm mb-5">
-              Once you have your documents, upload them and our AI will read the key numbers for you
-              to review.
+              Enter your slip numbers directly or upload a slip to prefill the form with AI — then
+              review and save to your ledger.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-3">
               <Link
                 href={ENTITIES_ROUTE}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-primary-700 font-semibold rounded-lg hover:bg-primary-50 transition-colors text-sm"
               >
-                Upload documents <ArrowRight className="w-4 h-4" />
+                Add your tax slips <ArrowRight className="w-4 h-4" />
               </Link>
               {!isAuthenticated && (
                 <Link

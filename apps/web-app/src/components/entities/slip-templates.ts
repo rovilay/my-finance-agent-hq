@@ -2,6 +2,7 @@ import { FinancialType, TaxSlipType } from '@/lib/graphql';
 import { TAX_GLOSSARY } from '@/lib/tax-glossary';
 import {
   t4SlipFormSchema,
+  t3SlipFormSchema,
   t5SlipFormSchema,
   t4aSlipFormSchema,
   t2202SlipFormSchema,
@@ -11,7 +12,7 @@ import {
 import { format } from 'date-fns';
 import type { ZodTypeAny } from 'zod';
 
-export type SupportedSlipTemplateId = 'T4' | 'T5' | 'T4A' | 'T2202' | 'RRSP' | 'T4FHSA';
+export type SupportedSlipTemplateId = 'T4' | 'T3' | 'T5' | 'T4A' | 'T2202' | 'RRSP' | 'T4FHSA';
 
 export interface SlipFieldTooltip {
   term: string;
@@ -24,6 +25,8 @@ export interface SlipEntryMapping {
   label: string;
   type: FinancialType;
   category: string;
+  /** Optional multiplier applied when converting the slip box to a financial entry (e.g., 0.5 for 50% taxable capital gains). */
+  amountMultiplier?: number;
 }
 
 export interface SlipFieldConfig {
@@ -196,6 +199,221 @@ export const SLIP_TEMPLATES: Record<SupportedSlipTemplateId, SlipTemplateConfig>
               label: 'Union Dues (T4 Box 44)',
               type: FinancialType.Deduction,
               category: 'Union Dues',
+            },
+          },
+        ],
+      },
+      {
+        title: 'Credits (Optional)',
+        description: 'Only fill these if your T4 shows amounts in Box 46 or Box 85.',
+        fields: [
+          {
+            key: 'charitableDonations',
+            label: 'Charitable donations (Box 46)',
+            extractionKey: 'charitableDonations',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Charitable Donations (T4 Box 46)',
+              description:
+                'Donations to registered charities deducted directly through your employer payroll. Eligible for the charitable donation tax credit.',
+              example: 'If Box 46 shows $250, enter 250. Leave blank if empty on your T4.',
+            },
+            entryMapping: {
+              label: 'Charitable Donations (T4 Box 46)',
+              type: FinancialType.Credit,
+              category: 'Charitable Donations',
+            },
+          },
+          {
+            key: 'employerHealthPremiums',
+            label: 'Private health plan premiums (Box 85)',
+            extractionKey: 'employerHealthPremiums',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Private Health Services Plan Premiums (T4 Box 85)',
+              description:
+                'Premiums you paid toward a private health/dental plan through your employer. These count as eligible medical expenses for the medical expense tax credit.',
+              example: 'If Box 85 shows $480, enter 480. Leave blank if not shown on your T4.',
+            },
+            entryMapping: {
+              label: 'Private Health Plan Premiums (T4 Box 85)',
+              type: FinancialType.Credit,
+              category: 'Medical Expenses',
+            },
+          },
+        ],
+      },
+    ],
+  },
+
+  T3: {
+    id: 'T3',
+    gqlType: TaxSlipType.T3,
+    title: 'T3 Statement of Trust Income Allocations and Designations',
+    shortLabel: 'T3',
+    description:
+      'Mutual fund, ETF, and trust distributions: capital gains, dividends, foreign income, and credits.',
+    issuerLabel: 'Trust / Fund name',
+    issuerPlaceholder: 'e.g. Vanguard Canada, Wealthsimple, TD Mutual Funds',
+    issuerExtractionKey: 'trustName',
+    issuerSchemaKey: 'issuerName',
+    schema: t3SlipFormSchema,
+    sections: [
+      {
+        title: 'Capital Gains & Trust Income',
+        description:
+          'Enter at least one amount from your T3 slip. T3 slips can arrive as late as March 31.',
+        fields: [
+          {
+            key: 'capitalGains',
+            label: 'Capital gains (Box 21)',
+            extractionKey: 'capitalGains',
+            inputType: 'money',
+            placeholder: '0.00',
+            helperText:
+              'Enter the full Box 21 amount — we automatically record 50% as taxable capital gains per CRA rules.',
+            tooltip: {
+              term: 'Capital Gains (T3 Box 21)',
+              description:
+                'Total capital gains distributed by your mutual fund, ETF, or trust. In Canada, only 50% of capital gains is taxable (the inclusion rate), so we automatically record half of Box 21 as taxable income.',
+              example:
+                'If Box 21 shows $1,000, enter 1000 here — $500 will be recorded as Taxable Capital Gains.',
+            },
+            entryMapping: {
+              label: 'Taxable Capital Gains — 50% of T3 Box 21',
+              type: FinancialType.Income,
+              category: 'Capital Gains',
+              amountMultiplier: 0.5,
+            },
+          },
+          {
+            key: 'taxableEligibleDividends',
+            label: 'Taxable eligible dividends (Box 50)',
+            extractionKey: 'taxableEligibleDividends',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Taxable Eligible Dividends (T3 Box 50)',
+              description:
+                'The taxable ("grossed-up") amount of eligible Canadian dividends distributed by the fund. Enter Box 50 here — NOT Box 49 (actual amount) — along with the matching Box 51 credit below.',
+              example: 'If Box 49 is $100 and Box 50 is $138, enter 138 here and Box 51 below.',
+            },
+            entryMapping: {
+              label: 'Eligible Dividends (T3 Box 50)',
+              type: FinancialType.Income,
+              category: 'Eligible Dividends',
+            },
+          },
+          {
+            key: 'taxableOtherDividends',
+            label: 'Taxable other dividends (Box 32)',
+            extractionKey: 'taxableOtherDividends',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Taxable Other Dividends (T3 Box 32)',
+              description:
+                'The taxable ("grossed-up") amount of non-eligible Canadian dividends from the trust. Enter Box 32 here (not Box 23), along with the matching Box 39 credit below.',
+              example: 'If Box 23 is $100 and Box 32 is $115, enter 115 here.',
+            },
+            entryMapping: {
+              label: 'Other Dividends (T3 Box 32)',
+              type: FinancialType.Income,
+              category: 'Other Dividends',
+            },
+          },
+          {
+            key: 'otherIncome',
+            label: 'Other income (Box 26)',
+            extractionKey: 'otherIncome',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Other Trust Income (T3 Box 26)',
+              description:
+                'Interest, rental income, or other fully taxable Canadian income distributed by a mutual fund, REIT, or trust.',
+              example: 'Enter the amount shown in Box 26 of your T3 slip.',
+            },
+            entryMapping: {
+              label: 'Other Trust Income (T3 Box 26)',
+              type: FinancialType.Income,
+              category: 'Other Investment Income',
+            },
+          },
+          {
+            key: 'foreignNonBusinessIncome',
+            label: 'Foreign non-business income (Box 25)',
+            extractionKey: 'foreignNonBusinessIncome',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Foreign Non-Business Income (T3 Box 25)',
+              description:
+                'Foreign dividends or interest earned inside a Canadian ETF or mutual fund that holds international or US investments.',
+              example: 'Enter the Canadian-dollar amount shown in Box 25.',
+            },
+            entryMapping: {
+              label: 'Foreign Income (T3 Box 25)',
+              type: FinancialType.Income,
+              category: 'Foreign Income',
+            },
+          },
+        ],
+      },
+      {
+        title: 'Tax Credits & Foreign Tax Paid',
+        fields: [
+          {
+            key: 'dividendTaxCreditEligible',
+            label: 'Dividend tax credit — eligible (Box 51)',
+            extractionKey: 'dividendTaxCreditEligible',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Eligible Dividend Tax Credit (T3 Box 51)',
+              description:
+                'A federal tax credit that offsets the gross-up on Box 50 eligible dividends so you are not double-taxed on corporate profits.',
+            },
+            entryMapping: {
+              label: 'Eligible Dividend Tax Credit (T3 Box 51)',
+              type: FinancialType.Credit,
+              category: 'Dividend Tax Credit',
+            },
+          },
+          {
+            key: 'dividendTaxCreditOther',
+            label: 'Dividend tax credit — other (Box 39)',
+            extractionKey: 'dividendTaxCreditOther',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Other Dividend Tax Credit (T3 Box 39)',
+              description:
+                'The federal dividend tax credit matching Box 32 non-eligible dividends.',
+            },
+            entryMapping: {
+              label: 'Other Dividend Tax Credit (T3 Box 39)',
+              type: FinancialType.Credit,
+              category: 'Dividend Tax Credit',
+            },
+          },
+          {
+            key: 'foreignNonBusinessIncomeTaxPaid',
+            label: 'Foreign tax paid (Box 34)',
+            extractionKey: 'foreignNonBusinessIncomeTaxPaid',
+            inputType: 'money',
+            placeholder: '0.00',
+            tooltip: {
+              term: 'Foreign Tax Paid (T3 Box 34)',
+              description:
+                'Withholding tax already paid to a foreign government (e.g., US IRS) on Box 25 foreign income. Helps prevent double taxation via the foreign tax credit.',
+            },
+            entryMapping: {
+              label: 'Foreign Tax Paid (T3 Box 34)',
+              type: FinancialType.TaxPaid,
+              category: 'Foreign Tax Paid',
             },
           },
         ],
@@ -759,6 +977,7 @@ export const SLIP_TEMPLATES: Record<SupportedSlipTemplateId, SlipTemplateConfig>
 
 export const SLIP_TEMPLATE_LIST: SlipTemplateConfig[] = [
   SLIP_TEMPLATES.T4,
+  SLIP_TEMPLATES.T3,
   SLIP_TEMPLATES.T5,
   SLIP_TEMPLATES.T4A,
   SLIP_TEMPLATES.T2202,
@@ -827,12 +1046,17 @@ export const buildGeneratedEntriesPreview = (
 ): GeneratedSlipEntryPreview[] => {
   return getAllTemplateFields(template)
     .filter(field => Boolean(field.entryMapping))
-    .map(field => ({
-      label: field.entryMapping!.label,
-      type: field.entryMapping!.type,
-      category: field.entryMapping!.category,
-      amount: toNumeric(formData[field.key]),
-    }))
+    .map(field => {
+      const rawAmount = toNumeric(formData[field.key]);
+      const multiplier = field.entryMapping!.amountMultiplier ?? 1;
+      const amount = Number((rawAmount * multiplier).toFixed(2));
+      return {
+        label: field.entryMapping!.label,
+        type: field.entryMapping!.type,
+        category: field.entryMapping!.category,
+        amount,
+      };
+    })
     .filter(item => Number.isFinite(item.amount) && item.amount > 0);
 };
 

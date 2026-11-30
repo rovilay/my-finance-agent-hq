@@ -92,7 +92,7 @@ export function DeleteEntityModal({
               You are about to delete "{entity.name}"
             </p>
             <p className="text-sm text-warning-dark/80">
-              All associated financial entries, documents, and tax data will be permanently removed.
+              All associated financial entries, tax slips, and tax data will be permanently removed.
               This action cannot be undone.
             </p>
           </div>

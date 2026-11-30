@@ -18,6 +18,8 @@ export const t4SlipFormSchema = z.object({
   eiPremiums: optionalMoneySchema,
   rppContributions: optionalMoneySchema,
   unionDues: optionalMoneySchema,
+  charitableDonations: optionalMoneySchema,
+  employerHealthPremiums: optionalMoneySchema,
 });
 
 export type T4SlipFormInput = z.infer<typeof t4SlipFormSchema>;

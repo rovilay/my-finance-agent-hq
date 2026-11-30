@@ -59,6 +59,9 @@ export class AiService {
 
     const financeAgent = createFinanceAgent({
       mastraStore: this.mastraStore,
+      provider: this.config.AI_PROVIDER,
+      modelName: this.config.AI_MODEL,
+      baseUrl: this.config.AI_BASE_URL,
       apiKey: this.config.AI_API_KEY,
       id: threadId,
       name: 'Finance-Tax Advisor Agent',
@@ -82,6 +85,9 @@ export class AiService {
     userId: string,
   ): Promise<ExtractedEntry> {
     const extractionAgent = createFinanceEntryExtractionAgent({
+      provider: this.config.AI_PROVIDER,
+      modelName: this.config.AI_MODEL,
+      baseUrl: this.config.AI_BASE_URL,
       apiKey: this.config.AI_API_KEY,
       id: `extraction-${userId}-${Date.now()}`,
       name: 'Financial Entry Extraction Agent',
@@ -240,26 +246,28 @@ Provide the extracted data in the exact JSON format specified in your instructio
 ===== USER FINANCIAL SUMMARY =====
 Tax Year Scope: ${taxYear || 'All years'}
 
-ENTRY TOTALS:
-- Income: $${totalIncome.toFixed(2)} CAD (${incomeEntries.length} entries)
-- Deductions: $${totalDeductions.toFixed(2)} CAD (${deductionEntries.length} entries)
-- Credits: $${totalCredits.toFixed(2)} CAD (${creditEntries.length} entries)
-- Tax Paid: $${totalTaxPaid.toFixed(2)} CAD (${taxPaidEntries.length} entries)
+ENTRY TOTALS (recorded in ledger):
+- Income Entered: $${totalIncome.toFixed(2)} CAD (${incomeEntries.length} entries)
+- Deductions Entered: $${totalDeductions.toFixed(2)} CAD (${deductionEntries.length} entries)
+- Credits Entered (user/slip entries, separate from automatic BPA & payroll credits): $${totalCredits.toFixed(2)} CAD (${creditEntries.length} entries)
+- Tax Withheld & Payroll Contributions Entered: $${totalTaxPaid.toFixed(2)} CAD (${taxPaidEntries.length} entries)
 
 TOP CATEGORIES (by amount):
 - Income: ${this.getTopCategorySummary(incomeEntries)}
 - Deductions: ${this.getTopCategorySummary(deductionEntries)}
-- Credits: ${this.getTopCategorySummary(creditEntries)}
-- Tax Paid: ${this.getTopCategorySummary(taxPaidEntries)}
+- Credits Entered: ${this.getTopCategorySummary(creditEntries)}
+- Tax Withheld & Payroll Contributions: ${this.getTopCategorySummary(taxPaidEntries)}
 `;
 
     if (taxProjection) {
       financialContext += `
 TAX PROJECTION SNAPSHOT:
-- Taxable Income: $${taxProjection.taxableIncome.toFixed(2)}
-- Total Tax Owed: $${taxProjection.totalTax.toFixed(2)}
-- Credits Applied: $${taxProjection.creditsApplied.toFixed(2)}
-- Estimated Tax Liability: $${taxProjection.totalTaxLiability.toFixed(2)}
+- Total Deductions Applied (entered deductions + $${taxProjection.payrollDeductions.toFixed(2)} automatic enhanced CPP/CPP2 deductions): $${taxProjection.deductionsTotal.toFixed(2)} CAD
+- Taxable Income: $${taxProjection.taxableIncome.toFixed(2)} CAD
+- Tax Before Credits (Federal $${taxProjection.federalTax.toFixed(2)} + Provincial $${taxProjection.provincialTax.toFixed(2)}): $${taxProjection.totalTax.toFixed(2)} CAD
+- Automatic Tax Credits Applied (Basic Personal Amount + $${taxProjection.payrollCredits.toFixed(2)} base CPP/EI credits): $${taxProjection.creditsApplied.toFixed(2)} CAD
+- Income Tax Already Paid / Withheld (excluding CPP & EI): $${taxProjection.taxPaidTotal.toFixed(2)} CAD
+- Estimated Final Balance: $${taxProjection.totalTaxLiability.toFixed(2)} CAD (${taxProjection.totalTaxLiability < 0 ? 'Estimated Refund' : 'Estimated Balance Owing'})
 `;
     }
 
@@ -362,6 +370,9 @@ Do not ask the user to repeat details that exist in higher-precedence context.
 
     const taxEducationAgent = createTaxEducationAgent({
       mastraStore: this.mastraStore,
+      provider: this.config.AI_PROVIDER,
+      modelName: this.config.AI_MODEL,
+      baseUrl: this.config.AI_BASE_URL,
       apiKey: this.config.AI_API_KEY,
       id: threadId,
       name: 'Tax Education Assistant',

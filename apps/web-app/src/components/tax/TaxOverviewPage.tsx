@@ -30,6 +30,7 @@ import { TAX_GLOSSARY } from '@/lib/tax-glossary';
 import TaxFlowVisualization from './TaxFlowVisualization';
 import NewcomerWelcomeBanner from './NewcomerWelcomeBanner';
 import TaxChatWidget from './TaxChatWidget';
+import { getTaxEstimateViewedKey } from '../entities/OnboardingChecklist';
 
 interface TaxOverviewPageProps {
   entityId: string;
@@ -61,6 +62,19 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
   const { data: entriesData, loading: entriesLoading } = useGetLedgerQuery({
     variables: { entityId, taxYear: String(selectedTaxYear) },
   });
+
+  // Mark "Check your tax estimate" checklist step as complete once the user views
+  // their tax summary with at least one financial entry recorded.
+  useEffect(() => {
+    const count = entriesData?.financialEntries?.items?.length ?? 0;
+    if (count > 0) {
+      try {
+        window.localStorage.setItem(getTaxEstimateViewedKey(entityId), 'true');
+      } catch {
+        // Ignore storage errors (e.g. private browsing restrictions)
+      }
+    }
+  }, [entityId, entriesData]);
 
   const loading = entityLoading || taxLoading || entriesLoading;
 
@@ -126,7 +140,7 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
               <div>
                 <p className="text-sm font-semibold text-neutral-900">1. Choose a slip or entry</p>
                 <p className="text-xs text-neutral-500 mt-0.5">
-                  T4, T5, T4A, T2202, RRSP, FHSA, or any manual income/deduction
+                  T4, T3, T5, T4A, T2202, RRSP, FHSA, or any manual income/deduction
                 </p>
               </div>
             </div>

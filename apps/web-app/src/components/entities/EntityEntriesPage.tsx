@@ -31,6 +31,7 @@ import { TYPE_CONFIG, formatUtcCalendarDate } from './constants';
 import EntryInfoModal from './EntryInfoModal';
 import { Pagination } from '../Pagination';
 import { usePagination } from '@/hooks/usePagination';
+import { supportedTaxYears } from '@hq/validation-schema';
 
 interface EntityEntriesPageProps {
   entityId: string;
@@ -42,6 +43,7 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
   const [selectedEntry, setSelectedEntry] = useState<FinancialEntry | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<FinancialType | 'ALL'>('ALL');
+  const [selectedTaxYear, setSelectedTaxYear] = useState<string>('ALL');
   const [selectedSlipGroupId, setSelectedSlipGroupId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [entryIdPendingDelete, setEntryIdPendingDelete] = useState<string | null>(null);
@@ -49,6 +51,7 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
   const { data, loading, error } = useGetLedgerQuery({
     variables: {
       entityId,
+      taxYear: selectedTaxYear === 'ALL' ? undefined : selectedTaxYear,
       pagination: { skip, take },
     },
   });
@@ -146,14 +149,40 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
           </div>
         </div>
 
-        {/* Filter Tabs */}
-        {!loading && !error && allEntries.length > 0 && (
+        {/* Filter Tabs & Tax Year Filter */}
+        {!loading && !error && (allEntries.length > 0 || selectedTaxYear !== 'ALL') && (
           <div className="mb-6">
-            <Tabs
-              tabs={tabs}
-              activeTab={selectedType}
-              onTabChange={tabId => setSelectedType(tabId as FinancialType | 'ALL')}
-            />
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <Tabs
+                tabs={tabs}
+                activeTab={selectedType}
+                onTabChange={tabId => setSelectedType(tabId as FinancialType | 'ALL')}
+              />
+              <div className="flex items-center gap-2 shrink-0">
+                <label
+                  htmlFor="entries-tax-year-filter"
+                  className="text-sm font-medium text-neutral-600"
+                >
+                  Tax year:
+                </label>
+                <select
+                  id="entries-tax-year-filter"
+                  value={selectedTaxYear}
+                  onChange={e => {
+                    setSelectedTaxYear(e.target.value);
+                    setSelectedSlipGroupId(null);
+                  }}
+                  className="px-3 py-1.5 text-sm bg-white border border-neutral-300 rounded-lg text-neutral-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                >
+                  <option value="ALL">All years</option>
+                  {supportedTaxYears.map(year => (
+                    <option key={year} value={String(year)}>
+                      {year}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
             {selectedSlipGroupId && (
               <div className="mt-3 inline-flex items-center gap-2 rounded-md border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm text-violet-800">
                 <Link2 className="w-4 h-4" />

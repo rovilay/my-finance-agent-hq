@@ -464,13 +464,13 @@ export default function StartHerePage() {
           <div>
             <h2 className="text-xl font-semibold text-neutral-900 mb-2">
               {recommendations.length > 0
-                ? 'Here are the documents you likely need'
+                ? 'Here are the tax slips you likely need'
                 : "You're in good shape — no slips identified"}
             </h2>
             <p className="text-sm text-neutral-500 mb-6">
               {recommendations.length > 0
-                ? 'Collect these from the senders listed, then upload them to Finance Agent.'
-                : 'Your income profile is simple. You can still upload documents if you receive any slips.'}
+                ? 'Collect these from the senders listed, then enter them manually or upload a slip for instant AI prefill.'
+                : 'Your income profile is simple. You can still add entries manually or upload a slip to prefill anytime.'}
             </p>
 
             {recommendations.length > 0 ? (
@@ -516,7 +516,7 @@ export default function StartHerePage() {
             <div className="flex flex-col sm:flex-row gap-3">
               <Link href={ENTITIES_ROUTE} className="flex-1">
                 <Button className="w-full gap-2">
-                  Upload my documents <ArrowRight className="w-4 h-4" />
+                  Add my tax slips <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
               <Link href={ENTITIES_ROUTE} className="flex-1">
@@ -530,7 +530,7 @@ export default function StartHerePage() {
               href={GUIDE_ROUTE}
               className="flex items-center gap-1 text-sm text-primary-600 hover:underline mt-4"
             >
-              Not sure what a slip means? Read the document guide
+              Not sure what a slip means? Read the tax slip guide
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
 

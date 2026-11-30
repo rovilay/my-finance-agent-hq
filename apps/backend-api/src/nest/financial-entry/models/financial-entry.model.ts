@@ -19,6 +19,7 @@ registerEnumType(FinancialType, { name: 'FinancialType' });
 
 export enum TaxSlipType {
   T4 = 'T4',
+  T3 = 'T3',
   T5 = 'T5',
   T4A = 'T4A',
   T2202 = 'T2202',

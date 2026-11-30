@@ -389,6 +389,7 @@ export type TaxProjection = {
 
 export enum TaxSlipType {
   Rrsp = 'RRSP',
+  T3 = 'T3',
   T4 = 'T4',
   T4A = 'T4A',
   T4Fhsa = 'T4FHSA',

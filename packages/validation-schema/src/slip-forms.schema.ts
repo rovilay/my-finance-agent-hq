@@ -16,6 +16,38 @@ const issuerNameSchema = (label: string) =>
     .min(2, `${label} must be at least 2 characters`)
     .max(120, `${label} must be at most 120 characters`);
 
+export const t3SlipFormSchema = z
+  .object({
+    issuerName: issuerNameSchema('Trust / Fund name'),
+    taxYear: taxYearSchema,
+    slipDate: z.coerce.date(),
+    capitalGains: optionalMoneySchema,
+    taxableEligibleDividends: optionalMoneySchema,
+    taxableOtherDividends: optionalMoneySchema,
+    otherIncome: optionalMoneySchema,
+    foreignNonBusinessIncome: optionalMoneySchema,
+    dividendTaxCreditEligible: optionalMoneySchema,
+    dividendTaxCreditOther: optionalMoneySchema,
+    foreignNonBusinessIncomeTaxPaid: optionalMoneySchema,
+  })
+  .refine(
+    data =>
+      data.capitalGains > 0 ||
+      data.taxableEligibleDividends > 0 ||
+      data.taxableOtherDividends > 0 ||
+      data.otherIncome > 0 ||
+      data.foreignNonBusinessIncome > 0 ||
+      data.dividendTaxCreditEligible > 0 ||
+      data.dividendTaxCreditOther > 0 ||
+      data.foreignNonBusinessIncomeTaxPaid > 0,
+    {
+      message: 'Enter at least one T3 amount greater than 0',
+      path: ['capitalGains'],
+    }
+  );
+
+export type T3SlipFormInput = z.infer<typeof t3SlipFormSchema>;
+
 export const t5SlipFormSchema = z
   .object({
     issuerName: issuerNameSchema('Payer / Institution name'),

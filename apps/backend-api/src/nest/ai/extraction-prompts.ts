@@ -61,8 +61,9 @@ FIELD MAP (key → CRA box):
   cppPensionableEarnings → Box 26 (CPP/QPP pensionable earnings)
   eiInsurableEarnings   → Box 24 (EI insurable earnings)
 
-  // Deductible employee expenses
+  // Deductible employee expenses & credits
   unionDues             → Box 44 (Union dues)
+  charitableDonations   → Box 46 (Charitable donations — if present)
   employerHealthPremiums → Box 85 (Employee-paid health plan premiums — if present)
 
   // Taxable benefits

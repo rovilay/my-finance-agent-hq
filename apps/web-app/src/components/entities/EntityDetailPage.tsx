@@ -99,7 +99,7 @@ export default function EntityDetailPage({ entityId }: EntityDetailPageProps) {
                     <div>
                       <h3 className="font-semibold text-neutral-900">Add from Tax Slip</h3>
                       <p className="text-sm text-neutral-600">
-                        T4, T5, T4A, T2202, RRSP &amp; FHSA
+                        T4, T3, T5, T4A, T2202, RRSP &amp; FHSA
                       </p>
                     </div>
                   </div>

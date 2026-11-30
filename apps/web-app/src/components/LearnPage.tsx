@@ -3,10 +3,13 @@
 import { GUIDE_ROUTE } from '@/lib/constants';
 import { TaxAssistantCTA } from './TaxAssistantCTA';
 import {
+  ACTIVE_BRACKET_YEAR,
+  CRA_IMPORTANT_DATES_URL,
   FEDERAL_BRACKETS_2024,
   FILING_STEPS,
-  KEY_DATES,
+  getActiveFilingTaxYear,
   getCreditsForProvince,
+  getKeyDatesForTaxYear,
   getProvincialBrackets,
   type Bracket,
 } from '@/lib/learn-data';
@@ -74,6 +77,9 @@ function BracketTable({
 }
 
 export default function LearnPage() {
+  const filingTaxYear = getActiveFilingTaxYear();
+  const keyDates = getKeyDatesForTaxYear(filingTaxYear);
+
   return (
     <>
       <div className="min-h-screen bg-neutral-50">
@@ -147,7 +153,9 @@ export default function LearnPage() {
 
             {/* Bracket tables side by side */}
             <div className="bg-white border border-neutral-200 rounded-xl p-6 space-y-4">
-              <p className="text-sm font-semibold text-neutral-700">2024 Tax Brackets</p>
+              <p className="text-sm font-semibold text-neutral-700">
+                {ACTIVE_BRACKET_YEAR} Tax Brackets
+              </p>
               <div className="flex flex-col sm:flex-row gap-8">
                 <BracketTable
                   brackets={FEDERAL_BRACKETS_2024}
@@ -201,13 +209,13 @@ export default function LearnPage() {
           <section className="space-y-4">
             <SectionHeader
               badge="Deadlines"
-              title="Key dates for the 2024 tax year"
-              subtitle="Missing a deadline can cost you money. Here are the dates that matter."
+              title={`Key dates for the ${filingTaxYear} tax year`}
+              subtitle="Missing a deadline can cost you money. Here are the dates that matter for the upcoming filing season."
             />
             <div className="bg-white border border-neutral-200 rounded-xl divide-y divide-neutral-100">
-              {KEY_DATES.map(d => (
-                <div key={d.date} className="flex items-start gap-4 p-4">
-                  <div className="flex items-center gap-2 w-36 shrink-0">
+              {keyDates.map(d => (
+                <div key={d.label} className="flex items-start gap-4 p-4">
+                  <div className="flex items-center gap-2 w-40 shrink-0">
                     <CalendarClock
                       className={`w-4 h-4 shrink-0 ${d.highlight ? 'text-primary-600' : 'text-neutral-400'}`}
                     />
@@ -227,6 +235,21 @@ export default function LearnPage() {
                   </div>
                 </div>
               ))}
+              <div className="px-4 py-3 bg-neutral-50/70 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500">
+                <span>
+                  When a deadline falls on a weekend or public holiday, CRA accepts filing or
+                  payment on the next business day.
+                </span>
+                <a
+                  href={CRA_IMPORTANT_DATES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-primary-700 hover:text-primary-800 hover:underline shrink-0"
+                >
+                  Verify official dates on CRA
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
             </div>
           </section>
 
@@ -266,8 +289,9 @@ export default function LearnPage() {
             <TrendingUp className="w-8 h-8 mx-auto opacity-80" />
             <h2 className="text-xl font-display font-bold">Ready to see your tax picture?</h2>
             <p className="text-primary-100 text-sm max-w-md mx-auto">
-              Upload your slips and we'll extract the values, calculate your estimated liability,
-              and flag credits you might be eligible for.
+              Add your tax slips manually or upload them for instant AI prefill — we'll organize
+              your entries, calculate your estimated tax, and highlight credits you may be eligible
+              for.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Link
