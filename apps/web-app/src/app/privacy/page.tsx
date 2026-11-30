@@ -148,9 +148,13 @@ export default function PrivacyPolicyPage() {
                     tax-related features.
                   </p>
                   <p className="mt-3">
-                    We do not use uploaded documents to train a general-purpose AI model. We do not
-                    provide users’ uploaded documents to AI providers for their own model-training
-                    purposes.
+                    Finance Agent does not train its own general-purpose AI models on your uploaded
+                    documents. However, when you choose to upload a tax slip for AI prefill, the
+                    file is sent to our third-party AI service provider (such as Google Gemini) to
+                    extract values and is subject to that provider’s applicable API terms — which,
+                    on free or preview API tiers, may allow the provider to use submitted inputs to
+                    improve its products. Uploading slips is completely optional; you can always
+                    enter your financial and tax slip values manually instead.
                   </p>
                 </div>
 
@@ -263,9 +267,15 @@ export default function PrivacyPolicyPage() {
                 available to the Service.
               </p>
               <p className="text-neutral-700 mt-3">
-                We do not use uploaded documents to train a general-purpose AI model. We do not
-                provide users’ uploaded documents to AI providers for their own model-training
-                purposes.
+                Finance Agent does not train its own general-purpose AI models on your uploaded
+                documents or chat messages. However, AI features (including the Tax Assistant chat
+                and optional AI slip prefill) rely on third-party AI service providers (such as
+                Google Gemini) whose handling of prompts and files is governed by their applicable
+                API terms. While the Service operates on a free or preview AI provider tier, the
+                provider may retain or use submitted prompts or uploaded files to improve its
+                services. If you prefer not to send sensitive documents to a third-party AI
+                provider, you can use manual entry for all tax slips and financial entries without
+                uploading files or using the AI assistant.
               </p>
               <p className="text-neutral-700 mt-3">
                 For certain features, we may send limited data derived from your inputs to
