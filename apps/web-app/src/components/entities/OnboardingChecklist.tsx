@@ -3,12 +3,7 @@
 import { useMemo } from 'react';
 import { CheckCircle2, Circle, ChevronRight, BookOpen } from 'lucide-react';
 import Link from 'next/link';
-import {
-  useGetMyOnboardingQuery,
-  useGetDocumentsByEntityQuery,
-  useGetLedgerQuery,
-  DocumentStatus,
-} from '@/lib/graphql';
+import { useGetMyOnboardingQuery, useGetLedgerQuery } from '@/lib/graphql';
 import { GUIDE_ROUTE } from '@/lib/constants';
 
 // ─── Slip map ─────────────────────────────────────────────────────────────────
@@ -23,27 +18,6 @@ const SLIP_MAP: Record<string, { code: string; label: string; hasSlipForm?: bool
 };
 
 const DEFAULT_SOURCES = ['employment', 'savings'];
-
-const SLIP_CODE_REGEX = /\b(T2202|T4A|T4E|T4|T5|T3)\b/i;
-
-function extractSlipCodeFromDocument(doc: {
-  fileName: string;
-  decryptedData?: string | null;
-}): string | null {
-  if (doc.decryptedData) {
-    try {
-      const parsed = JSON.parse(doc.decryptedData) as { documentType?: unknown };
-      if (typeof parsed.documentType === 'string' && parsed.documentType.trim()) {
-        return parsed.documentType.trim().toUpperCase();
-      }
-    } catch {
-      // Fall through to filename check
-    }
-  }
-
-  const match = doc.fileName.match(SLIP_CODE_REGEX);
-  return match ? match[1].toUpperCase() : null;
-}
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -67,13 +41,6 @@ export default function OnboardingChecklist({ entityId }: OnboardingChecklistPro
   const onboarding = onboardingData?.myOnboarding;
   const sources = onboarding?.incomeSources ?? DEFAULT_SOURCES;
 
-  const { data: docsData } = useGetDocumentsByEntityQuery({
-    variables: {
-      entityId,
-      pagination: { skip: 0, take: 50 },
-    },
-  });
-
   const { data: ledgerData } = useGetLedgerQuery({
     variables: {
       entityId,
@@ -81,25 +48,9 @@ export default function OnboardingChecklist({ entityId }: OnboardingChecklistPro
     },
   });
 
-  const { submittedSlipCodes, hasNonFailedDoc, hasVerifiedDoc, hasEntries } = useMemo(() => {
+  const { submittedSlipCodes, hasEntries } = useMemo(() => {
     const codes = new Set<string>();
-    const docs = docsData?.documentsByEntity.items ?? [];
     const entries = ledgerData?.financialEntries.items ?? [];
-
-    let nonFailedDoc = false;
-    let verifiedDoc = false;
-
-    for (const doc of docs) {
-      if (doc.status === DocumentStatus.Failed) continue;
-      nonFailedDoc = true;
-      if (doc.status === DocumentStatus.Verified) {
-        verifiedDoc = true;
-      }
-      const code = extractSlipCodeFromDocument(doc);
-      if (code) {
-        codes.add(code);
-      }
-    }
 
     for (const entry of entries) {
       if (entry.slip?.type) {
@@ -109,11 +60,9 @@ export default function OnboardingChecklist({ entityId }: OnboardingChecklistPro
 
     return {
       submittedSlipCodes: codes,
-      hasNonFailedDoc: nonFailedDoc,
-      hasVerifiedDoc: verifiedDoc,
       hasEntries: entries.length > 0,
     };
-  }, [docsData, ledgerData]);
+  }, [ledgerData]);
 
   const slipSteps: ChecklistStep[] = sources
     .filter(s => SLIP_MAP[s])
@@ -121,7 +70,7 @@ export default function OnboardingChecklist({ entityId }: OnboardingChecklistPro
       const slip = SLIP_MAP[s];
       return {
         id: `slip-${s}`,
-        label: `Gather your ${slip.code}`,
+        label: `Add your ${slip.code}`,
         description: slip.label,
         href: slip.hasSlipForm ? `/entities/${entityId}/entries/slips/new` : GUIDE_ROUTE,
         done: submittedSlipCodes.has(slip.code),
@@ -134,7 +83,7 @@ export default function OnboardingChecklist({ entityId }: OnboardingChecklistPro
           {
             id: 'start-here',
             label: 'Complete "Start Here"',
-            description: 'Personalized document list ready',
+            description: 'Personalized tax checklist ready',
             href: '/start',
             done: true,
             always: true,
@@ -152,18 +101,18 @@ export default function OnboardingChecklist({ entityId }: OnboardingChecklistPro
         ]),
     ...slipSteps,
     {
-      id: 'upload',
-      label: 'Upload your documents',
-      description: 'Bring your tax slips into Finance Agent',
-      href: `/entities/${entityId}/documents`,
-      done: hasNonFailedDoc || submittedSlipCodes.size > 0,
+      id: 'add-entries',
+      label: 'Add your tax slips or entries',
+      description: 'Fill manually or upload a slip to prefill with AI',
+      href: `/entities/${entityId}/entries/slips/new`,
+      done: hasEntries,
     },
     {
       id: 'review',
-      label: 'Review extracted values',
-      description: 'Confirm the numbers we pulled from your slips',
+      label: 'Review your financial entries',
+      description: 'Confirm your income, deductions, credits, and tax paid',
       href: `/entities/${entityId}/entries`,
-      done: hasVerifiedDoc || hasEntries,
+      done: hasEntries,
     },
     {
       id: 'summary',

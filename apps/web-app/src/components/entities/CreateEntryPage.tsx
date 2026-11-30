@@ -17,8 +17,10 @@ import { CATEGORIES_BY_TYPE } from './constants';
 import { createFinancialEntrySchema, supportedTaxYears } from '@hq/validation-schema';
 import {
   FinancialType,
+  RetentionPolicy,
   useAddFinancialEntryMutation,
   useExtractFinancialEntryMutation,
+  usePurgeDocumentAfterPrefillMutation,
 } from '@/lib/graphql';
 import { uploadDocumentToApi } from '@/lib/utils';
 
@@ -54,6 +56,7 @@ export default function CreateEntryPage({ entityId, onBack }: CreateEntryPagePro
   });
 
   const [extractFinancialEntry] = useExtractFinancialEntryMutation();
+  const [purgeDocumentAfterPrefill] = usePurgeDocumentAfterPrefillMutation();
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -62,10 +65,16 @@ export default function CreateEntryPage({ entityId, onBack }: CreateEntryPagePro
     setIsExtracting(true);
     setErrors({});
     setUploadedFileName(null);
+    let uploadedDocumentId: string | null = null;
 
     try {
-      // Step 1: Upload document to API
-      const { id } = await uploadDocumentToApi({ file, entityId });
+      // Step 1: Upload document transiently for extraction
+      const { id } = await uploadDocumentToApi({
+        file,
+        entityId,
+        retentionPolicy: RetentionPolicy.VerifyAndPurge,
+      });
+      uploadedDocumentId = id;
       setUploadedFileName(file.name);
 
       // Step 2: Call extraction mutation with documentId
@@ -104,6 +113,13 @@ export default function CreateEntryPage({ entityId, onBack }: CreateEntryPagePro
       console.error('Extraction error:', error);
       setErrors({ form: 'Failed to extract data from document. Please try again.' });
     } finally {
+      if (uploadedDocumentId) {
+        try {
+          await purgeDocumentAfterPrefill({ variables: { documentId: uploadedDocumentId } });
+        } catch (purgeError) {
+          console.warn('Failed to auto-purge prefill document:', purgeError);
+        }
+      }
       setIsExtracting(false);
       // Reset file input
       e.target.value = '';

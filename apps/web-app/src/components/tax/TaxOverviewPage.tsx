@@ -113,7 +113,7 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
         {/* Newcomer Welcome Banner */}
         <NewcomerWelcomeBanner onOpenChat={() => setIsChatOpen(true)} />
 
-        {/* How it works — document → entries → summary flow */}
+        {/* How it works — slips/entries → review → summary flow */}
         <div className="mb-8 p-5 bg-white border border-neutral-200 rounded-xl shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400 mb-4">
             How your tax summary is built
@@ -124,9 +124,9 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                 <FileText className="w-5 h-5 text-primary-600" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-neutral-900">1. Upload documents</p>
+                <p className="text-sm font-semibold text-neutral-900">1. Choose a slip or entry</p>
                 <p className="text-xs text-neutral-500 mt-0.5">
-                  T4, T5, receipts — anything related to your income or expenses
+                  T4, T5, T4A, T2202, RRSP, FHSA, or any manual income/deduction
                 </p>
               </div>
             </div>
@@ -136,9 +136,11 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                 <Search className="w-5 h-5 text-amber-600" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-neutral-900">2. We read the values</p>
+                <p className="text-sm font-semibold text-neutral-900">
+                  2. Fill or upload to prefill
+                </p>
                 <p className="text-xs text-neutral-500 mt-0.5">
-                  We extract dollar amounts and key details, then you confirm they're correct
+                  Type values directly or upload your slip for instant AI prefill
                 </p>
               </div>
             </div>
@@ -702,16 +704,16 @@ export default function TaxOverviewPage({ entityId }: TaxOverviewPageProps) {
                   View All Entries
                 </Button>
               </Link>
-              <Link href={`/entities/${entityId}/entries/create`}>
+              <Link href={`/entities/${entityId}/entries/slips/new`}>
                 <Button variant="primary" size="md">
-                  <TrendingUp className="w-4 h-4 mr-2" />
-                  Add Entry
+                  <FileText className="w-4 h-4 mr-2" />
+                  Add from Tax Slip
                 </Button>
               </Link>
-              <Link href={`/entities/${entityId}/documents`}>
+              <Link href={`/entities/${entityId}/entries/create`}>
                 <Button variant="outline" size="md">
-                  <FileText className="w-4 h-4 mr-2" />
-                  View Documents
+                  <TrendingUp className="w-4 h-4 mr-2" />
+                  Add Manual Entry
                 </Button>
               </Link>
             </div>

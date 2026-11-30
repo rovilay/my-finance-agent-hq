@@ -432,24 +432,6 @@ export type UserOnboarding = {
   userId: Scalars['String']['output'];
 };
 
-export type VerifyAndFinalizeDocumentMutationVariables = Exact<{
-  documentId: Scalars['ID']['input'];
-  approved: Scalars['Boolean']['input'];
-  shouldKeepFile?: InputMaybe<Scalars['Boolean']['input']>;
-}>;
-
-
-export type VerifyAndFinalizeDocumentMutation = { __typename?: 'Mutation', verifyAndFinalize: { __typename?: 'Document', id: string, status: DocumentStatus } };
-
-export type GetDocumentsByEntityQueryVariables = Exact<{
-  entityId: Scalars['ID']['input'];
-  pagination?: InputMaybe<PaginationInput>;
-  status?: InputMaybe<Scalars['String']['input']>;
-}>;
-
-
-export type GetDocumentsByEntityQuery = { __typename?: 'Query', documentsByEntity: { __typename?: 'PaginatedDocument', total: number, skip: number, take: number, hasMore: boolean, items: Array<{ __typename?: 'Document', id: string, entityId: string, fileName: string, status: DocumentStatus, retentionPolicy: RetentionPolicy, storagePath?: string | null, purgedAt?: any | null, failureReason?: string | null, decryptedData?: string | null, createdAt: any, updatedAt: any, fileMetadata: { __typename?: 'FileMetadata', mimeType: string, sizeInKb: number } }> } };
-
 export type GetDocumentQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
@@ -463,13 +445,6 @@ export type PurgeDocumentAfterPrefillMutationVariables = Exact<{
 
 
 export type PurgeDocumentAfterPrefillMutation = { __typename?: 'Mutation', verifyAndFinalize: { __typename?: 'Document', id: string, status: DocumentStatus } };
-
-export type DeleteDocumentMutationVariables = Exact<{
-  id: Scalars['ID']['input'];
-}>;
-
-
-export type DeleteDocumentMutation = { __typename?: 'Mutation', deleteDocument: boolean };
 
 export type GetFiscalEntitiesQueryVariables = Exact<{
   type?: InputMaybe<FiscalEntityType>;
@@ -586,111 +561,6 @@ export type SaveOnboardingMutationVariables = Exact<{
 export type SaveOnboardingMutation = { __typename?: 'Mutation', saveOnboarding: { __typename?: 'UserOnboarding', id: string, filingPath: string, arrivedThisYear: boolean, incomeSources: Array<string>, createdAt: any, updatedAt: any } };
 
 
-export const VerifyAndFinalizeDocumentDocument = gql`
-    mutation VerifyAndFinalizeDocument($documentId: ID!, $approved: Boolean!, $shouldKeepFile: Boolean) {
-  verifyAndFinalize(
-    documentId: $documentId
-    approved: $approved
-    shouldKeep: $shouldKeepFile
-  ) {
-    id
-    status
-  }
-}
-    `;
-export type VerifyAndFinalizeDocumentMutationFn = Apollo.MutationFunction<VerifyAndFinalizeDocumentMutation, VerifyAndFinalizeDocumentMutationVariables>;
-
-/**
- * __useVerifyAndFinalizeDocumentMutation__
- *
- * To run a mutation, you first call `useVerifyAndFinalizeDocumentMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useVerifyAndFinalizeDocumentMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [verifyAndFinalizeDocumentMutation, { data, loading, error }] = useVerifyAndFinalizeDocumentMutation({
- *   variables: {
- *      documentId: // value for 'documentId'
- *      approved: // value for 'approved'
- *      shouldKeepFile: // value for 'shouldKeepFile'
- *   },
- * });
- */
-export function useVerifyAndFinalizeDocumentMutation(baseOptions?: Apollo.MutationHookOptions<VerifyAndFinalizeDocumentMutation, VerifyAndFinalizeDocumentMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<VerifyAndFinalizeDocumentMutation, VerifyAndFinalizeDocumentMutationVariables>(VerifyAndFinalizeDocumentDocument, options);
-      }
-export type VerifyAndFinalizeDocumentMutationHookResult = ReturnType<typeof useVerifyAndFinalizeDocumentMutation>;
-export type VerifyAndFinalizeDocumentMutationResult = Apollo.MutationResult<VerifyAndFinalizeDocumentMutation>;
-export type VerifyAndFinalizeDocumentMutationOptions = Apollo.BaseMutationOptions<VerifyAndFinalizeDocumentMutation, VerifyAndFinalizeDocumentMutationVariables>;
-export const GetDocumentsByEntityDocument = gql`
-    query GetDocumentsByEntity($entityId: ID!, $pagination: PaginationInput, $status: String) {
-  documentsByEntity(entityId: $entityId, pagination: $pagination, status: $status) {
-    items {
-      id
-      entityId
-      fileName
-      status
-      retentionPolicy
-      storagePath
-      purgedAt
-      failureReason
-      decryptedData
-      createdAt
-      updatedAt
-      fileMetadata {
-        mimeType
-        sizeInKb
-      }
-    }
-    total
-    skip
-    take
-    hasMore
-  }
-}
-    `;
-
-/**
- * __useGetDocumentsByEntityQuery__
- *
- * To run a query within a React component, call `useGetDocumentsByEntityQuery` and pass it any options that fit your needs.
- * When your component renders, `useGetDocumentsByEntityQuery` returns an object from Apollo Client that contains loading, error, and data properties
- * you can use to render your UI.
- *
- * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
- *
- * @example
- * const { data, loading, error } = useGetDocumentsByEntityQuery({
- *   variables: {
- *      entityId: // value for 'entityId'
- *      pagination: // value for 'pagination'
- *      status: // value for 'status'
- *   },
- * });
- */
-export function useGetDocumentsByEntityQuery(baseOptions: Apollo.QueryHookOptions<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables> & ({ variables: GetDocumentsByEntityQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useQuery<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables>(GetDocumentsByEntityDocument, options);
-      }
-export function useGetDocumentsByEntityLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables>) {
-          const options = {...defaultOptions, ...baseOptions}
-          return Apollo.useLazyQuery<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables>(GetDocumentsByEntityDocument, options);
-        }
-// @ts-ignore
-export function useGetDocumentsByEntitySuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables>): Apollo.UseSuspenseQueryResult<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables>;
-export function useGetDocumentsByEntitySuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables>): Apollo.UseSuspenseQueryResult<GetDocumentsByEntityQuery | undefined, GetDocumentsByEntityQueryVariables>;
-export function useGetDocumentsByEntitySuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables>) {
-          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
-          return Apollo.useSuspenseQuery<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables>(GetDocumentsByEntityDocument, options);
-        }
-export type GetDocumentsByEntityQueryHookResult = ReturnType<typeof useGetDocumentsByEntityQuery>;
-export type GetDocumentsByEntityLazyQueryHookResult = ReturnType<typeof useGetDocumentsByEntityLazyQuery>;
-export type GetDocumentsByEntitySuspenseQueryHookResult = ReturnType<typeof useGetDocumentsByEntitySuspenseQuery>;
-export type GetDocumentsByEntityQueryResult = Apollo.QueryResult<GetDocumentsByEntityQuery, GetDocumentsByEntityQueryVariables>;
 export const GetDocumentDocument = gql`
     query GetDocument($id: ID!) {
   document(id: $id) {
@@ -782,37 +652,6 @@ export function usePurgeDocumentAfterPrefillMutation(baseOptions?: Apollo.Mutati
 export type PurgeDocumentAfterPrefillMutationHookResult = ReturnType<typeof usePurgeDocumentAfterPrefillMutation>;
 export type PurgeDocumentAfterPrefillMutationResult = Apollo.MutationResult<PurgeDocumentAfterPrefillMutation>;
 export type PurgeDocumentAfterPrefillMutationOptions = Apollo.BaseMutationOptions<PurgeDocumentAfterPrefillMutation, PurgeDocumentAfterPrefillMutationVariables>;
-export const DeleteDocumentDocument = gql`
-    mutation DeleteDocument($id: ID!) {
-  deleteDocument(id: $id)
-}
-    `;
-export type DeleteDocumentMutationFn = Apollo.MutationFunction<DeleteDocumentMutation, DeleteDocumentMutationVariables>;
-
-/**
- * __useDeleteDocumentMutation__
- *
- * To run a mutation, you first call `useDeleteDocumentMutation` within a React component and pass it any options that fit your needs.
- * When your component renders, `useDeleteDocumentMutation` returns a tuple that includes:
- * - A mutate function that you can call at any time to execute the mutation
- * - An object with fields that represent the current status of the mutation's execution
- *
- * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
- *
- * @example
- * const [deleteDocumentMutation, { data, loading, error }] = useDeleteDocumentMutation({
- *   variables: {
- *      id: // value for 'id'
- *   },
- * });
- */
-export function useDeleteDocumentMutation(baseOptions?: Apollo.MutationHookOptions<DeleteDocumentMutation, DeleteDocumentMutationVariables>) {
-        const options = {...defaultOptions, ...baseOptions}
-        return Apollo.useMutation<DeleteDocumentMutation, DeleteDocumentMutationVariables>(DeleteDocumentDocument, options);
-      }
-export type DeleteDocumentMutationHookResult = ReturnType<typeof useDeleteDocumentMutation>;
-export type DeleteDocumentMutationResult = Apollo.MutationResult<DeleteDocumentMutation>;
-export type DeleteDocumentMutationOptions = Apollo.BaseMutationOptions<DeleteDocumentMutation, DeleteDocumentMutationVariables>;
 export const GetFiscalEntitiesDocument = gql`
     query GetFiscalEntities($type: FiscalEntityType, $pagination: PaginationInput) {
   fiscalEntities(fiscalEntityType: $type, pagination: $pagination) {

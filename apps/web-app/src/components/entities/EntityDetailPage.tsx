@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Card, CardContent, Button, PageLoader, Container } from '@/components/ui';
-import { FileText, Package, Calendar, Edit2, Trash2 } from 'lucide-react';
+import { ReceiptText, Package, Calendar, Edit2, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useGetFiscalEntityQuery } from '@/lib/graphql/generated';
 import { EditEntityModal } from './EditEntityModal';
@@ -89,16 +89,18 @@ export default function EntityDetailPage({ entityId }: EntityDetailPageProps) {
 
           {/* Quick Links */}
           <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Link href={`/entities/${entityId}/documents`}>
+            <Link href={`/entities/${entityId}/entries/slips/new`}>
               <Card className="hover:shadow-lg transition-shadow cursor-pointer">
                 <CardContent className="py-6">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-lg bg-primary-100 flex items-center justify-center">
-                      <FileText className="w-6 h-6 text-primary-600" />
+                      <ReceiptText className="w-6 h-6 text-primary-600" />
                     </div>
                     <div>
-                      <h3 className="font-semibold text-neutral-900">Documents</h3>
-                      <p className="text-sm text-neutral-600">Upload tax slips and forms</p>
+                      <h3 className="font-semibold text-neutral-900">Add from Tax Slip</h3>
+                      <p className="text-sm text-neutral-600">
+                        T4, T5, T4A, T2202, RRSP &amp; FHSA
+                      </p>
                     </div>
                   </div>
                 </CardContent>
