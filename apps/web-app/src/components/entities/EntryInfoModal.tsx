@@ -114,13 +114,17 @@ export default function EntryInfoModal({
             <p className="text-sm font-mono text-neutral-600 break-all">{entry.id}</p>
           </div>
 
-          {!linkedSlipId && entry.source && (
+          {!linkedSlipId && (
             <div className="space-y-2 col-span-2">
               <div className="flex items-center gap-2 text-sm text-neutral-500">
                 <Building2 className="w-4 h-4" />
                 <span className="font-medium">Payer / Employer / Source</span>
               </div>
-              <p className="text-lg font-semibold text-neutral-900">{entry.source}</p>
+              {entry.source ? (
+                <p className="text-lg font-semibold text-neutral-900">{entry.source}</p>
+              ) : (
+                <p className="text-sm text-neutral-400 italic">Not specified</p>
+              )}
             </div>
           )}
         </div>

@@ -130,7 +130,6 @@ export default function CreateEntryPage({ entityId, onBack }: CreateEntryPagePro
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     setErrors({});
-    console.log('Submitting form data:', formData);
 
     // Determine the final category
     let finalCategory = formData.category;

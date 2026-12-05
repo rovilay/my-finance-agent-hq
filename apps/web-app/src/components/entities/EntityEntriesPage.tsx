@@ -290,7 +290,6 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
             {entries.map(entry => {
               const config = TYPE_CONFIG[entry.type];
               const Icon = config.icon;
-              console.log(entry);
 
               return (
                 <Card
