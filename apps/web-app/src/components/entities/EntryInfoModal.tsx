@@ -113,6 +113,16 @@ export default function EntryInfoModal({
             </div>
             <p className="text-sm font-mono text-neutral-600 break-all">{entry.id}</p>
           </div>
+
+          {!linkedSlipId && entry.source && (
+            <div className="space-y-2 col-span-2">
+              <div className="flex items-center gap-2 text-sm text-neutral-500">
+                <Building2 className="w-4 h-4" />
+                <span className="font-medium">Payer / Employer / Source</span>
+              </div>
+              <p className="text-lg font-semibold text-neutral-900">{entry.source}</p>
+            </div>
+          )}
         </div>
 
         {/* Source */}
@@ -135,17 +145,11 @@ export default function EntryInfoModal({
               )}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-neutral-50 text-neutral-700 border border-neutral-200">
                 <PenLine className="w-4 h-4" />
                 Added manually
               </span>
-              {entry.source && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-100">
-                  <Building2 className="w-4 h-4" />
-                  {entry.source}
-                </span>
-              )}
             </div>
           )}
         </div>
