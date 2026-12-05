@@ -78,12 +78,16 @@ export class FinancialEntryService {
         );
       }
 
+      const { source, ...entryInput } = input;
+      const trimmedSource = source?.trim();
+
       const [entry] = await this.db
         .insert(financialEntries)
         .values({
-          ...input,
+          ...entryInput,
           amount: input.amount.toString(),
           slipId: input.slipId ?? null,
+          ...(trimmedSource ? { metadata: { source: trimmedSource } } : {}),
         })
         .returning();
 
@@ -591,11 +595,22 @@ export class FinancialEntryService {
       | 'sourceDocumentId'
     > | null,
   ): FinancialEntry {
+    const metadataRecord =
+      entry.metadata && typeof entry.metadata === 'object'
+        ? (entry.metadata as Record<string, unknown>)
+        : null;
+    const rawSource = metadataRecord?.source;
+    const source =
+      typeof rawSource === 'string' && rawSource.trim()
+        ? rawSource.trim()
+        : undefined;
+
     return {
       ...entry,
       type: entry.type as FinancialEntry['type'],
       amount: parseFloat(entry.amount),
       slipId: entry.slipId ?? undefined,
+      source,
       slip: slip
         ? {
             id: slip.id,

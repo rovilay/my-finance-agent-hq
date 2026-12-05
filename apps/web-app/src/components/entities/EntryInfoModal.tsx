@@ -135,11 +135,17 @@ export default function EntryInfoModal({
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-neutral-50 text-neutral-700 border border-neutral-200">
                 <PenLine className="w-4 h-4" />
                 Added manually
               </span>
+              {entry.source && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium bg-emerald-50 text-emerald-800 border border-emerald-100">
+                  <Building2 className="w-4 h-4" />
+                  {entry.source}
+                </span>
+              )}
             </div>
           )}
         </div>

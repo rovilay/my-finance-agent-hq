@@ -8,6 +8,7 @@ query GetLedger(
     items {
       id
       slipId
+      source
       slip {
         id
         type
@@ -61,6 +62,7 @@ mutation AddFinancialEntry($input: CreateFinancialEntryInput!) {
   addFinancialEntry(input: $input) {
     id
     slipId
+    source
     amount
     category
     currency
@@ -87,6 +89,7 @@ mutation CreateFinancialSlip($input: CreateFinancialSlipInput!) {
     entries {
       id
       slipId
+      source
       slip {
         id
         type

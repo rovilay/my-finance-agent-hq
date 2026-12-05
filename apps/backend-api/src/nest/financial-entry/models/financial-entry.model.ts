@@ -106,6 +106,9 @@ export class FinancialEntry {
   @Field({ nullable: true })
   slipId?: string;
 
+  @Field({ nullable: true })
+  source?: string;
+
   @Field(() => FinancialEntrySlip, { nullable: true })
   slip?: FinancialEntrySlip;
 
@@ -141,6 +144,9 @@ export class CreateFinancialEntryInput {
 
   @Field({ nullable: true })
   slipId?: string;
+
+  @Field({ nullable: true })
+  source?: string;
 }
 
 @InputType()

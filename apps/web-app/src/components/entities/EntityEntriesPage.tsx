@@ -336,10 +336,18 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
                                 )}
                               </>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-neutral-100 text-neutral-500">
-                                <PenLine className="w-3 h-3" />
-                                Manual entry
-                              </span>
+                              <>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-neutral-100 text-neutral-500">
+                                  <PenLine className="w-3 h-3" />
+                                  Manual entry
+                                </span>
+                                {entry.source && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700">
+                                    <Building2 className="w-3 h-3" />
+                                    {entry.source}
+                                  </span>
+                                )}
+                              </>
                             )}
                           </div>
                           <div className="flex items-center gap-4 text-xs text-neutral-500">
