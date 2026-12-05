@@ -13,7 +13,7 @@ import {
 } from '@/components/ui';
 import { BackButton } from '../BackButton';
 import { TaxTooltip } from '@/components/ui/TaxTooltip';
-import { AlertCircle, FileText, Loader2, Save, Sparkles, Upload } from 'lucide-react';
+import { AlertCircle, ChevronDown, FileText, Loader2, Save, Sparkles, Upload } from 'lucide-react';
 import {
   DocumentStatus,
   RetentionPolicy,
@@ -71,6 +71,7 @@ const AI_PREFILLED_BADGE = (
 
 export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntryPageProps) {
   const [selectedSlipType, setSelectedSlipType] = useState<SupportedSlipTemplateId>('T4');
+  const [isSlipPickerOpen, setIsSlipPickerOpen] = useState(true);
   const template = SLIP_TEMPLATES[selectedSlipType];
 
   const [formData, setFormData] = useState<SlipFormState>(() =>
@@ -335,36 +336,60 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
           {/* Slip Type Picker */}
           <Card>
             <CardHeader>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <CardTitle>Add from tax slip</CardTitle>
+              <button
+                type="button"
+                onClick={() => setIsSlipPickerOpen(prev => !prev)}
+                aria-expanded={isSlipPickerOpen}
+                className="w-full flex items-center justify-between gap-4 text-left group cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <CardTitle>Add from tax slip</CardTitle>
+                    {!isSlipPickerOpen && (
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-50 text-primary-700 border border-primary-200">
+                        {template.shortLabel}
+                      </span>
+                    )}
+                  </div>
                   <CardDescription className="mt-1">
-                    Choose a Canadian tax slip template. Fill fields manually or upload your slip to
-                    prefill with AI.
+                    {isSlipPickerOpen
+                      ? 'Choose a Canadian tax slip template. You can fill fields manually or upload your slip to prefill with AI.'
+                      : `${template.title} — click to switch slip type`}
                   </CardDescription>
                 </div>
-                <div className="w-full sm:w-80 shrink-0">
-                  <label htmlFor="slip-type-select" className="sr-only">
-                    Tax slip type
-                  </label>
-                  <select
-                    id="slip-type-select"
-                    value={selectedSlipType}
-                    onChange={e => setSelectedSlipType(e.target.value as SupportedSlipTemplateId)}
-                    disabled={isFormLocked}
-                    className={`w-full px-3 py-2 text-sm font-medium bg-white border border-neutral-300 rounded-lg text-neutral-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                      isFormLocked ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'
-                    }`}
-                  >
-                    {SLIP_TEMPLATE_LIST.map(slip => (
-                      <option key={slip.id} value={slip.id}>
-                        {slip.shortLabel} — {slip.title}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                <ChevronDown
+                  className={`w-5 h-5 text-neutral-400 group-hover:text-neutral-600 transition-transform duration-200 shrink-0 ${
+                    isSlipPickerOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
             </CardHeader>
+            {isSlipPickerOpen && (
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {SLIP_TEMPLATE_LIST.map(slip => (
+                    <button
+                      key={slip.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedSlipType(slip.id);
+                        setIsSlipPickerOpen(false);
+                      }}
+                      className={`rounded-lg border p-3 text-left transition-colors ${
+                        selectedSlipType === slip.id
+                          ? 'border-primary-400 bg-primary-50 ring-1 ring-primary-200'
+                          : 'border-neutral-200 bg-white'
+                      } ${!isFormLocked ? 'hover:border-primary-300 cursor-pointer' : 'opacity-60 cursor-not-allowed'}`}
+                      disabled={isFormLocked}
+                    >
+                      <p className="font-semibold text-neutral-900">{slip.shortLabel}</p>
+                      <p className="text-xs font-medium text-neutral-700 mt-0.5">{slip.title}</p>
+                      <p className="text-xs text-neutral-500 mt-1">{slip.description}</p>
+                    </button>
+                  ))}
+                </div>
+              </CardContent>
+            )}
           </Card>
 
           <form onSubmit={handleSubmit} className="space-y-6">
@@ -378,9 +403,12 @@ export default function CreateSlipEntryPage({ entityId, onBack }: CreateSlipEntr
             <Card>
               <CardHeader>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
-                    <CardTitle>{template.title}</CardTitle>
-                    <CardDescription>{template.description}</CardDescription>
+                  <div>
+                    <CardTitle>{template.shortLabel} details</CardTitle>
+                    <CardDescription>
+                      Enter your {template.shortLabel} values to generate ledger entries
+                      automatically.
+                    </CardDescription>
                   </div>
                   <div className="flex flex-col items-start sm:items-end gap-1">
                     <label
