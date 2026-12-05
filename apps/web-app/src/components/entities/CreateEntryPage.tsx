@@ -53,7 +53,7 @@ export default function CreateEntryPage({ entityId, onBack }: CreateEntryPagePro
     onError: err => {
       setErrors({ form: err.message || 'Failed to update entity. Please try again.' });
     },
-    refetchQueries: ['GetFinancialEntries'],
+    refetchQueries: ['GetLedger', 'GetTaxProjection'],
   });
 
   const [extractFinancialEntry] = useExtractFinancialEntryMutation();

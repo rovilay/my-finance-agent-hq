@@ -14,6 +14,7 @@ export const createFinancialEntrySchema = z.object({
   date: z.coerce.date(),
   taxYear: taxYearSchema,
   slipId: z.string().uuid('Invalid slip ID').optional(),
+  source: z.string().trim().max(120, 'Source must be at most 120 characters').optional(),
   metadata: z.record(z.unknown()).optional().default({}),
 });
 
