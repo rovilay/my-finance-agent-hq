@@ -18,6 +18,7 @@ import {
   Link2,
   Trash2,
   Building2,
+  Calculator,
 } from 'lucide-react';
 import Link from 'next/link';
 import { BackButton } from '../BackButton';
@@ -128,11 +129,11 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
         <div className="mb-8">
           <BackButton onClick={onBack} text="Back to Tax Profile" />
 
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
               <h1 className="text-3xl font-bold text-neutral-900 mb-2">Financial Entries</h1>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Link href={`/entities/${entityId}/entries/slips/new`}>
                 <Button variant="primary" size="lg">
                   <ReceiptText className="w-5 h-5 mr-2" />
@@ -143,6 +144,12 @@ export default function EntityEntriesPage({ entityId, onBack }: EntityEntriesPag
                 <Button variant="outline" size="lg">
                   <Plus className="w-5 h-5 mr-2" />
                   New Entry
+                </Button>
+              </Link>
+              <Link href={`/entities/${entityId}/tax`}>
+                <Button variant="outline" size="lg">
+                  <Calculator className="w-5 h-5 mr-2" />
+                  Tax Summary
                 </Button>
               </Link>
             </div>
